@@ -17,6 +17,7 @@ import { Modal } from "@/components/modal";
 import { Button } from "@/components/ui/button";
 
 import { Category } from "@/features/categories/types";
+import { FocusSession } from "@/features/focus/types";
 import { Habit, HabitLog } from "@/features/habits/types";
 import { CoinLog, Reward } from "@/features/rewards/types";
 import { Task } from "@/features/tasks/types";
@@ -38,19 +39,22 @@ export function DataSection() {
 
   async function handleExport() {
     try {
-      const [habits, habitLogs, categories, settings, rewards, coinLogs] = await Promise.all([
-        db.habits.toArray(),
-        db.habitLogs.toArray(),
-        db.categories.toArray(),
-        db.settings.toArray(),
-        db.rewards.toArray(),
-        db.coinLogs.toArray(),
-      ]);
+      const [habits, habitLogs, categories, settings, rewards, coinLogs, focusSessions] =
+        await Promise.all([
+          db.habits.toArray(),
+          db.habitLogs.toArray(),
+          db.categories.toArray(),
+          db.settings.toArray(),
+          db.rewards.toArray(),
+          db.coinLogs.toArray(),
+          db.focusSessions.toArray(),
+        ]);
       const backup = {
         app: "FoxTrack",
         categories,
         coinLogs,
         exportedAt: new Date().toISOString(),
+        focusSessions,
         habitLogs,
         habits,
         rewards,
@@ -99,6 +103,9 @@ export function DataSection() {
           : [];
         const rewardsToImport: Reward[] = Array.isArray(parsed.rewards) ? parsed.rewards : [];
         const coinLogsToImport: CoinLog[] = Array.isArray(parsed.coinLogs) ? parsed.coinLogs : [];
+        const focusSessionsToImport: FocusSession[] = Array.isArray(parsed.focusSessions)
+          ? parsed.focusSessions
+          : [];
 
         if (
           tasksToImport.length === 0 &&
@@ -106,7 +113,8 @@ export function DataSection() {
           habitLogsToImport.length === 0 &&
           categoriesToImport.length === 0 &&
           settingsToImport.length === 0 &&
-          rewardsToImport.length === 0
+          rewardsToImport.length === 0 &&
+          focusSessionsToImport.length === 0
         ) {
           setStatus({ message: t.settings.data.importError, type: "error" });
           return;
@@ -129,10 +137,22 @@ export function DataSection() {
         const validCoinLogs = coinLogsToImport.filter(
           (item) => item && typeof item.id === "string" && typeof item.amount === "number",
         );
+        const validFocusSessions = focusSessionsToImport.filter(
+          (item) => item && typeof item.id === "string" && typeof item.durationMinutes === "number",
+        );
 
         await db.transaction(
           "rw",
-          [db.tasks, db.habits, db.habitLogs, db.categories, db.settings, db.rewards, db.coinLogs],
+          [
+            db.tasks,
+            db.habits,
+            db.habitLogs,
+            db.categories,
+            db.settings,
+            db.rewards,
+            db.coinLogs,
+            db.focusSessions,
+          ],
           async () => {
             for (const item of validTasks) {
               await db.tasks.put(item);
@@ -161,6 +181,9 @@ export function DataSection() {
             }
             for (const log of validCoinLogs) {
               await db.coinLogs.put(log);
+            }
+            for (const session of validFocusSessions) {
+              await db.focusSessions.put(session);
             }
           },
         );

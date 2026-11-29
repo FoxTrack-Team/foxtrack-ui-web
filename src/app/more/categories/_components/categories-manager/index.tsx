@@ -9,6 +9,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useSettings, useTranslation } from "@/providers/settings-provider";
 
 import { Modal } from "@/components/modal";
+import { SearchBar } from "@/components/search-bar";
 import { TaskFab } from "@/components/task-fab";
 import { Button } from "@/components/ui/button";
 
@@ -27,6 +28,12 @@ export function CategoriesManager() {
   const tasks = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
 
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const isFa = language === "fa";
+
+  const filteredCategories = categories.filter((c) =>
+    c.name.toLowerCase().includes(searchQuery.trim().toLowerCase()),
+  );
 
   useEffect(() => {
     categoryRepository.ensureDefaults(language).catch((err) => {
@@ -60,7 +67,7 @@ export function CategoriesManager() {
           <h1 className="font-bold text-base text-neutral-900 tracking-tight dark:text-neutral-100">
             {t.categories.title}
           </h1>
-          <span className="rounded-md bg-neutral-100/90 px-2 py-0.5 font-medium text-[11px] text-neutral-500 tabular-nums dark:bg-neutral-800/90 dark:text-neutral-400">
+          <span className="rounded-full bg-neutral-100/90 px-2 py-0.5 font-medium text-[11px] text-neutral-500 tabular-nums dark:bg-neutral-800/90 dark:text-neutral-400">
             {categories.length}
           </span>
         </div>
@@ -68,6 +75,14 @@ export function CategoriesManager() {
           {t.categories.subtitle}
         </p>
       </div>
+
+      {categories.length > 0 && (
+        <SearchBar
+          placeholder={isFa ? "جستجو در دسته‌بندی‌ها..." : "Search categories..."}
+          value={searchQuery}
+          onChange={setSearchQuery}
+        />
+      )}
 
       {/* Category Grid */}
       {categories.length === 0 ? (
@@ -87,7 +102,7 @@ export function CategoriesManager() {
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-          {categories.map((cat) => {
+          {filteredCategories.map((cat) => {
             const count = tasks.filter((t) => t.categoryId === cat.id).length;
             return (
               <CategoryItem

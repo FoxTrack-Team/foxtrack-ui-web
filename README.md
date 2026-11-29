@@ -24,6 +24,7 @@ _Tasks · Daily Habits · Gamified Rewards — crafted with Apple Human Interfac
 | **📋 Tasks & Scheduling**      | Priorities (`Low`, `Medium`, `High`), due dates & **Apple Wheel TimePicker**, overdue alerts, and smart filters (`All`, `Active`, `Completed`).    |
 | **🔥 Habits & Streaks**        | Daily/weekly schedules, streak tracking with automatic **FoxCoins multipliers** (`1.2x`, `1.5x`, `2x`), and today-only completion lock.            |
 | **⭕ Apple Fitness Dashboard** | Concentric **Activity Rings** for daily Tasks & Habits progress, plus a live FoxCoins & Next Reward summary card.                                  |
+| **⏱️ Focus & Pomodoro**        | Apple Watch-style circular **Pomodoro Timer** (`25/5/15m`) linked to tasks (`/more/focus/`) with FoxCoins rewards & daily stats.                   |
 | **🏆 Rewards & Gamification**  | Earn **FoxCoins**, protect streaks with **Streak Freeze**, optional **Strict Mode** penalties, and redeem custom rewards in `/more/rewards/shop/`. |
 | **📅 Calendar Settings**       | Switch between **Gregorian** and **Jalali (Solar)** calendars, customize start of week & weekend days (with canonical Gregorian storage).          |
 | **🔔 Local Notifications**     | Android & Web reminders with custom chime (`foxtrack_chime.wav`) and custom brand icon (`ic_stat_foxtrack`).                                       |

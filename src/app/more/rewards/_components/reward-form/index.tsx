@@ -108,7 +108,7 @@ export function RewardForm({
       </div>
 
       <form
-        className="space-y-4 rounded-2xl bg-white p-4 shadow-2xs dark:bg-neutral-900/80"
+        className="space-y-3.5 rounded-2xl bg-white p-4 pb-5 shadow-2xs dark:bg-neutral-900/80"
         onSubmit={handleSubmit}
       >
         {/* Icon Picker */}
@@ -173,14 +173,19 @@ export function RewardForm({
                 key={preset}
                 type="button"
                 className={cn(
-                  "min-h-10 rounded-full px-3 font-medium text-xs tabular-nums transition-all active:scale-95",
+                  "inline-flex min-h-10 items-center gap-1 rounded-full px-3 font-medium text-xs tabular-nums transition-all active:scale-95",
                   Number(cost) === preset
                     ? "bg-orange-500 text-white"
                     : "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300",
                 )}
                 onClick={() => setCost(String(preset))}
               >
-                {preset} 🪙
+                <IconCoin
+                  className={Number(cost) === preset ? "text-white" : "text-amber-500"}
+                  size={13}
+                  stroke={2.1}
+                />
+                <span>{preset}</span>
               </button>
             ))}
           </div>

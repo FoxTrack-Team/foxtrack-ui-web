@@ -26,7 +26,7 @@ import { Task, TaskPriority } from "@/features/tasks/types";
 
 import { useDirection } from "@/hooks/use-direction";
 
-import { formatFriendlyDate, isTaskOverdue } from "@/lib/date-utils";
+import { formatFriendlyDate, isTaskOverdue, toHtmlDateValue } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 
 import { db } from "@/db/database";
@@ -35,10 +35,10 @@ interface TaskItemProps {
   task: Task;
 }
 
-const PRIORITY_FLAG_COLORS: Record<TaskPriority, string> = {
-  high: "text-rose-500 dark:text-rose-400",
-  low: "text-blue-500 dark:text-blue-400",
-  medium: "text-amber-500 dark:text-amber-400",
+const PRIORITY_BADGE_COLORS: Record<TaskPriority, string> = {
+  high: "bg-rose-500/10 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400",
+  low: "bg-sky-500/10 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400",
+  medium: "bg-amber-500/10 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",
 };
 
 export function TaskItem({ task }: TaskItemProps) {
@@ -70,7 +70,10 @@ export function TaskItem({ task }: TaskItemProps) {
   );
   const colorDetails = category ? getCategoryColor(category.color) : null;
 
+  const [todayKey] = useState(() => toHtmlDateValue(Date.now()));
   const isOverdue = isTaskOverdue(task.dueDate, task.completed);
+  const isDueToday =
+    !task.completed && task.dueDate !== null && toHtmlDateValue(task.dueDate) === todayKey;
   const priorityLabel =
     task.priority === "high"
       ? t.tasks.priorityHigh
@@ -171,9 +174,9 @@ export function TaskItem({ task }: TaskItemProps) {
 
       <div
         className={cn(
-          "group relative flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 shadow-2xs transition-transform duration-150",
+          "group relative flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 shadow-2xs ring-1 ring-black/[0.04] transition-transform duration-150 dark:ring-white/[0.06]",
           task.completed
-            ? "bg-neutral-100/60 active:bg-neutral-100 dark:bg-neutral-900/35 dark:active:bg-neutral-900/50"
+            ? "bg-white/60 active:bg-white/80 dark:bg-neutral-900/35 dark:active:bg-neutral-900/50"
             : "bg-white hover:bg-neutral-50/70 active:bg-neutral-50 dark:bg-neutral-900/80 dark:hover:bg-neutral-900 dark:active:bg-neutral-800/70",
         )}
         style={
@@ -204,7 +207,7 @@ export function TaskItem({ task }: TaskItemProps) {
             <div className="flex items-start justify-between gap-2">
               <p
                 className={cn(
-                  "min-w-0 flex-1 break-words pt-0.5 font-medium text-[15px] leading-snug transition-all sm:text-sm",
+                  "min-w-0 flex-1 break-words pt-0.5 font-medium text-[15px] leading-snug transition-all [unicode-bidi:plaintext] sm:text-sm",
                   task.completed
                     ? "text-neutral-400 line-through dark:text-neutral-500"
                     : "text-neutral-800 dark:text-neutral-100",
@@ -214,17 +217,18 @@ export function TaskItem({ task }: TaskItemProps) {
               </p>
             </div>
 
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
               <span
                 aria-label={priorityLabel}
                 title={priorityLabel}
                 className={cn(
-                  "inline-flex items-center",
-                  PRIORITY_FLAG_COLORS[task.priority],
+                  "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-[11px]",
+                  PRIORITY_BADGE_COLORS[task.priority],
                   task.completed && "opacity-50",
                 )}
               >
-                <IconFlag size={13} stroke={2} />
+                <IconFlag size={11} stroke={2.1} />
+                <span>{priorityLabel}</span>
               </span>
 
               {Boolean(task.description?.trim()) && (
@@ -232,27 +236,30 @@ export function TaskItem({ task }: TaskItemProps) {
                   aria-label={t.tasks.description}
                   title={t.tasks.description}
                   className={cn(
-                    "inline-flex items-center text-neutral-400 dark:text-neutral-500",
+                    "inline-flex items-center rounded-md bg-neutral-100 px-1.5 py-0.5 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400",
                     task.completed && "opacity-50",
                   )}
                 >
-                  <IconNotes size={13} stroke={1.9} />
+                  <IconNotes size={12} stroke={1.9} />
                 </span>
               )}
 
               {task.dueDate && (
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 font-medium text-[11px]",
+                    "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-[11px]",
                     isOverdue
-                      ? "text-rose-600 dark:text-rose-400"
-                      : "text-neutral-500 dark:text-neutral-400",
+                      ? "bg-rose-500/10 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400"
+                      : isDueToday
+                        ? "bg-sky-500/10 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400"
+                        : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300",
+                    task.completed && "opacity-60",
                   )}
                 >
                   {isOverdue ? (
-                    <IconAlertCircle className="text-rose-500" size={12} stroke={2} />
+                    <IconAlertCircle size={11} stroke={2.1} />
                   ) : (
-                    <IconCalendar size={12} stroke={2} />
+                    <IconCalendar size={11} stroke={2} />
                   )}
                   <span>{formatFriendlyDate(task.dueDate, language)}</span>
                   {task.dueTime && <span className="tabular-nums">· {task.dueTime}</span>}

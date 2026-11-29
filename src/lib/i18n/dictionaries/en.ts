@@ -167,6 +167,8 @@ export const enDictionary: Dictionary = {
   more: {
     featuresSubtitle: "Upcoming modules and tools in development",
     featuresTitle: "Other Features",
+    focusDesc: "Pomodoro timer linked to your tasks",
+    focusTitle: "Focus & Pomodoro",
     rewardsDesc: "FoxCoins, streaks & personal rewards",
     rewardsTitle: "Rewards & Streaks",
     subtitle: "Manage categories and extended FoxTrack tools",

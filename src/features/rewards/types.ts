@@ -16,7 +16,7 @@ export const CoinLogSchema = z.object({
   id: z.string().min(1),
   dateKey: z.string(),
   amount: z.number().int(),
-  reason: z.enum(["habit", "task", "daily_bonus", "penalty", "freeze", "redeem"]),
+  reason: z.enum(["habit", "task", "daily_bonus", "penalty", "freeze", "redeem", "focus"]),
   entityId: z.string().optional(),
   createdAt: z.number(),
 });

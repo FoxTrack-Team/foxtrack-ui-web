@@ -7,6 +7,7 @@ import {
   IconChartBar,
   IconChevronLeft,
   IconChevronRight,
+  IconClock,
   IconFolder,
   IconTrophy,
 } from "@tabler/icons-react";
@@ -25,10 +26,22 @@ export default function MorePage() {
   const totalCategories = categories.length;
   const coinsSetting = useLiveQuery(() => db.settings.get("gamification_coins"), []);
   const coinsCount = Number(coinsSetting?.value ?? 0) || 0;
+  const focusCount =
+    useLiveQuery(() => db.focusSessions.where("mode").equals("focus").count(), []) ?? 0;
 
   const ForwardChevron = isRtl ? IconChevronLeft : IconChevronRight;
 
   const sections = [
+    {
+      badge: `${focusCount}`,
+      description: t.more.focusDesc,
+      href: "/more/focus",
+      icon: IconClock,
+      iconContainerClass:
+        "bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 ring-1 ring-rose-500/15",
+      id: "focus",
+      title: t.more.focusTitle,
+    },
     {
       badge: `${coinsCount}`,
       description: t.more.rewardsDesc,
@@ -85,7 +98,9 @@ export default function MorePage() {
         {sections.map((section) => {
           const IconComp = section.icon;
           const isUpcoming =
-            section.href !== "/more/categories" && section.href !== "/more/rewards";
+            section.href !== "/more/categories" &&
+            section.href !== "/more/rewards" &&
+            section.href !== "/more/focus";
           return (
             <Link
               className="group flex min-h-[56px] w-full items-center justify-between gap-2 px-3.5 py-3 text-start transition-colors hover:bg-neutral-50/80 active:bg-neutral-100/80 dark:hover:bg-neutral-800/30 dark:active:bg-neutral-800/60"

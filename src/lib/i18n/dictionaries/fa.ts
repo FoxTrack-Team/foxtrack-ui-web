@@ -167,6 +167,8 @@ export const faDictionary: Dictionary = {
   more: {
     featuresSubtitle: "ابزارها و بخش‌های در دست توسعه",
     featuresTitle: "سایر امکانات",
+    focusDesc: "تایمر پومودورو متصل به تسک‌ها",
+    focusTitle: "تمرکز و پومودورو",
     rewardsDesc: "فاکس‌کوین، استریک و پاداش‌های شخصی",
     rewardsTitle: "پاداش و انگیزه",
     subtitle: "مدیریت دسته‌بندی‌ها و ابزارهای جانبی فاکس‌ترک",

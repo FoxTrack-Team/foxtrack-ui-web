@@ -9,6 +9,7 @@ import {
   IconClock,
   IconFlame,
   IconNotes,
+  IconRepeat,
   IconTrash,
 } from "@tabler/icons-react";
 
@@ -32,6 +33,7 @@ import { getStreakMultiplier } from "@/features/rewards/services/gamification";
 
 import { useDirection } from "@/hooks/use-direction";
 
+import { toHtmlDateValue } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 
 interface HabitItemProps {
@@ -71,6 +73,23 @@ export function HabitItem({
   const hasTopRow = Boolean(habit.startTime || isNow);
   const showNotesInTopRow = hasDescription && hasTopRow;
   const showNotesInBottomRow = hasDescription && !hasTopRow;
+  const cadenceLabel =
+    !isDaily &&
+    (habit.frequencyType === "daily"
+      ? language === "fa"
+        ? "هر روز"
+        : "Daily"
+      : language === "fa"
+        ? `${habit.targetDays.length} روز در هفته`
+        : `${habit.targetDays.length}d/wk`);
+
+  const recentWeekKeys = !isDaily
+    ? Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(`${dateKey}T12:00:00`);
+        d.setDate(d.getDate() - (6 - i));
+        return toHtmlDateValue(d.getTime());
+      })
+    : [];
 
   function handleNavigateEdit() {
     if (swipeOffset !== 0) {
@@ -147,12 +166,12 @@ export function HabitItem({
         role={isDaily ? undefined : "button"}
         tabIndex={isDaily ? undefined : 0}
         className={cn(
-          "group relative flex items-center justify-between rounded-2xl p-3.5 shadow-2xs transition-transform duration-150",
+          "group relative flex items-center justify-between rounded-2xl p-3.5 shadow-2xs ring-1 ring-black/[0.04] transition-transform duration-150 dark:ring-white/[0.06]",
           !isDaily && "cursor-pointer",
           isCompleted
-            ? "bg-neutral-100/60 dark:bg-neutral-900/35"
+            ? "bg-white/60 dark:bg-neutral-900/35"
             : isNow
-              ? "bg-orange-500/[0.05] ring-1 ring-orange-500/35 dark:bg-orange-500/[0.08]"
+              ? "bg-white ring-orange-500/35 dark:bg-orange-500/[0.08] dark:ring-orange-500/35"
               : "bg-white hover:bg-neutral-50/70 dark:bg-neutral-900/80 dark:hover:bg-neutral-900",
         )}
         style={
@@ -194,7 +213,7 @@ export function HabitItem({
                 {hasTopRow && (
                   <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
                     {habit.startTime && (
-                      <span className="inline-flex items-center gap-1 font-medium text-neutral-500 dark:text-neutral-400">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-neutral-100/90 px-2 py-0.5 font-medium text-neutral-600 dark:bg-neutral-800/90 dark:text-neutral-300">
                         <IconClock size={12} stroke={2} />
                         <span>
                           {habit.startTime}
@@ -229,7 +248,7 @@ export function HabitItem({
 
                 <p
                   className={cn(
-                    "break-words font-medium text-[15px] leading-snug sm:text-sm",
+                    "break-words font-medium text-[15px] leading-snug [unicode-bidi:plaintext] sm:text-sm",
                     isCompleted
                       ? "text-neutral-400 line-through dark:text-neutral-500"
                       : "text-neutral-800 dark:text-neutral-100",
@@ -237,43 +256,78 @@ export function HabitItem({
                 >
                   {habit.title}
                 </p>
+                {!isDaily && hasDescription && (
+                  <p className="mt-0.5 line-clamp-1 text-neutral-500 text-xs [unicode-bidi:plaintext] dark:text-neutral-400">
+                    {habit.description}
+                  </p>
+                )}
               </div>
             </div>
 
-            {(category || streak > 0 || showNotesInBottomRow) && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-                {showNotesInBottomRow && (
-                  <span
-                    aria-label={t.habits.description}
-                    title={t.habits.description}
-                    className={cn(
-                      "inline-flex items-center text-neutral-400 dark:text-neutral-500",
-                      isCompleted && "opacity-50",
-                    )}
-                  >
-                    <IconNotes size={13} stroke={1.9} />
-                  </span>
-                )}
-                {category && colorDetails && (
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-[11px]",
-                      colorDetails.badgeClass,
-                    )}
-                  >
-                    <CategoryIcon iconId={category.icon} size={11} stroke={2.2} />
-                    <span>{category.name}</span>
-                  </span>
-                )}
-                {streak > 0 && (
-                  <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-500/10 px-1.5 py-0.5 font-medium text-[11px] text-orange-600 tabular-nums dark:bg-orange-500/15 dark:text-orange-400">
-                    <IconFlame size={12} stroke={2} />
-                    <span>
-                      {streak}
-                      {t.habits.streakDays}
-                      {streakMultiplier > 1 ? ` · ${streakMultiplier}x` : ""}
+            {(cadenceLabel || category || streak > 0 || (isDaily && showNotesInBottomRow)) && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {cadenceLabel && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-neutral-100 px-1.5 py-0.5 font-medium text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                      <IconRepeat size={11} stroke={2} />
+                      <span>{cadenceLabel}</span>
                     </span>
-                  </span>
+                  )}
+                  {isDaily && showNotesInBottomRow && (
+                    <span
+                      aria-label={t.habits.description}
+                      title={t.habits.description}
+                      className={cn(
+                        "inline-flex items-center text-neutral-400 dark:text-neutral-500",
+                        isCompleted && "opacity-50",
+                      )}
+                    >
+                      <IconNotes size={13} stroke={1.9} />
+                    </span>
+                  )}
+                  {category && colorDetails && (
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-[11px]",
+                        colorDetails.badgeClass,
+                      )}
+                    >
+                      <CategoryIcon iconId={category.icon} size={11} stroke={2.2} />
+                      <span>{category.name}</span>
+                    </span>
+                  )}
+                  {streak > 0 && (
+                    <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-500/10 px-1.5 py-0.5 font-medium text-[11px] text-orange-600 tabular-nums dark:bg-orange-500/15 dark:text-orange-400">
+                      <IconFlame size={12} stroke={2} />
+                      <span>
+                        {streak}
+                        {t.habits.streakDays}
+                        {streakMultiplier > 1 ? ` · ${streakMultiplier}x` : ""}
+                      </span>
+                    </span>
+                  )}
+                </div>
+
+                {!isDaily && recentWeekKeys.length > 0 && (
+                  <div
+                    aria-label={language === "fa" ? "عملکرد ۷ روز اخیر" : "Last 7 days"}
+                    className="flex items-center gap-1"
+                  >
+                    {recentWeekKeys.map((key) => {
+                      const done = completedDateKeys.has(key);
+                      return (
+                        <span
+                          key={key}
+                          className={cn(
+                            "h-2 w-2 rounded-full transition-colors",
+                            done
+                              ? "bg-emerald-500 dark:bg-emerald-400"
+                              : "bg-neutral-200 dark:bg-neutral-700/80",
+                          )}
+                        />
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             )}

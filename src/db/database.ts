@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from "dexie";
 
 import { Category } from "@/features/categories/types";
+import { FocusSession } from "@/features/focus/types";
 import { Habit, HabitLog } from "@/features/habits/types";
 import { CoinLog, Reward } from "@/features/rewards/types";
 import { Task } from "@/features/tasks/types";
@@ -18,6 +19,7 @@ export class FoxTrackDatabase extends Dexie {
   habitLogs!: EntityTable<HabitLog, "id">;
   rewards!: EntityTable<Reward, "id">;
   coinLogs!: EntityTable<CoinLog, "id">;
+  focusSessions!: EntityTable<FocusSession, "id">;
 
   constructor(dbName = "FoxTrackDB") {
     super(dbName);
@@ -180,6 +182,19 @@ export class FoxTrackDatabase extends Dexie {
     this.version(10).stores({
       categories: "id, name, color, icon, order, createdAt, updatedAt, isDefault",
       coinLogs: "id, dateKey, reason, entityId, createdAt",
+      habitLogs: "id, habitId, dateKey, [habitId+dateKey], completed, updatedAt",
+      habits: "id, categoryId, frequencyType, archived, startTime, order, createdAt, updatedAt",
+      rewards: "id, title, cost, redeemedCount, createdAt, updatedAt",
+      settings: "key",
+      tags: "id, name, color, createdAt, updatedAt",
+      tasks: "id, completed, priority, dueDate, createdAt, updatedAt, *tagIds, categoryId",
+    });
+
+    // Version 11: Add focusSessions table for Pomodoro timer linked to tasks
+    this.version(11).stores({
+      categories: "id, name, color, icon, order, createdAt, updatedAt, isDefault",
+      coinLogs: "id, dateKey, reason, entityId, createdAt",
+      focusSessions: "id, taskId, dateKey, mode, completedAt",
       habitLogs: "id, habitId, dateKey, [habitId+dateKey], completed, updatedAt",
       habits: "id, categoryId, frequencyType, archived, startTime, order, createdAt, updatedAt",
       rewards: "id, title, cost, redeemedCount, createdAt, updatedAt",
