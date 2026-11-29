@@ -3,14 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { IconSettings } from "@tabler/icons-react";
+import { IconSettings, IconWallet } from "@tabler/icons-react";
+import { useLiveQuery } from "dexie-react-hooks";
 
 import { useTranslation } from "@/providers/settings-provider";
+
+import { db } from "@/db/database";
 
 export function Header() {
   const { t } = useTranslation();
   const pathname = usePathname();
   const isSettingsPage = Boolean(pathname?.startsWith("/settings"));
+  const coinsRow = useLiveQuery(() => db.settings.get("gamification_coins"), []);
+  const coins = Math.max(0, Number(coinsRow?.value ?? 0) || 0);
 
   return (
     <header className="mb-4 flex items-center justify-between py-1 select-none">
@@ -32,15 +37,28 @@ export function Header() {
         </div>
       </div>
 
-      {!isSettingsPage && (
+      <div className="flex items-center gap-1.5">
         <Link
-          aria-label={t.bottomNav.settings}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 active:scale-95 active:bg-neutral-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100 dark:active:bg-neutral-800"
-          href="/settings"
+          aria-label={t.more.rewardsTitle}
+          className="relative inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-2.5 font-semibold text-neutral-900 text-xs tabular-nums shadow-2xs ring-1 ring-black/[0.05] transition-all after:absolute after:-inset-1 after:content-[''] hover:bg-neutral-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:bg-neutral-900/90 dark:text-neutral-100 dark:ring-white/[0.08] dark:hover:bg-neutral-800"
+          href="/more/rewards"
         >
-          <IconSettings aria-hidden="true" className="h-5 w-5" stroke={1.8} />
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/15 text-amber-500">
+            <IconWallet aria-hidden="true" size={13} stroke={2.1} />
+          </span>
+          <span>{coins}</span>
         </Link>
-      )}
+
+        {!isSettingsPage && (
+          <Link
+            aria-label={t.bottomNav.settings}
+            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-600 transition after:absolute after:-inset-1 after:content-[''] hover:bg-neutral-100 hover:text-neutral-900 active:scale-95 active:bg-neutral-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100 dark:active:bg-neutral-800"
+            href="/settings"
+          >
+            <IconSettings aria-hidden="true" className="h-5 w-5" stroke={1.8} />
+          </Link>
+        )}
+      </div>
     </header>
   );
 }

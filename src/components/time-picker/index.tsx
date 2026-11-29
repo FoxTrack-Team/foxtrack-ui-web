@@ -66,17 +66,18 @@ export function TimePicker({
 
   useEffect(() => {
     if (!isOpen) return;
+    const parsed = parseTime(value);
     const raf = requestAnimationFrame(() => {
       if (hourListRef.current) {
-        hourListRef.current.scrollTop = draftHour * ITEM_HEIGHT;
+        hourListRef.current.scrollTop = parsed.hour * ITEM_HEIGHT;
       }
       if (minuteListRef.current) {
-        const minIdx = MINUTES.indexOf(draftMinute);
+        const minIdx = MINUTES.indexOf(parsed.minute);
         minuteListRef.current.scrollTop = Math.max(0, minIdx) * ITEM_HEIGHT;
       }
     });
     return () => cancelAnimationFrame(raf);
-  }, [isOpen, draftHour, draftMinute]);
+  }, [isOpen, value]);
 
   function handleConfirm() {
     onChange(`${pad2(draftHour)}:${pad2(draftMinute)}`);
@@ -145,54 +146,56 @@ export function TimePicker({
           </div>
 
           {/* Apple-style Wheel Picker Columns */}
-          <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2" dir="ltr">
-            {/* Shared Center Selection Highlight Bar */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-[110px] h-11 rounded-xl bg-neutral-200/65 dark:bg-neutral-700/55"
-            />
-
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2" dir="ltr">
             <div className="flex flex-col items-center">
               <span className="mb-1.5 font-medium text-[11px] text-neutral-500 dark:text-neutral-400">
                 {t.timePicker.hour}
               </span>
-              <div
-                aria-label={t.timePicker.hour}
-                className="no-scrollbar relative h-[220px] w-full snap-y snap-mandatory overflow-y-auto py-[88px]"
-                ref={hourListRef}
-                onScroll={(e) => {
-                  const idx = Math.round(e.currentTarget.scrollTop / ITEM_HEIGHT);
-                  const clamped = Math.max(0, Math.min(HOURS.length - 1, idx));
-                  if (HOURS[clamped] !== draftHour) {
-                    setDraftHour(HOURS[clamped]);
-                  }
-                }}
-              >
-                {HOURS.map((h, idx) => {
-                  const isSelected = h === draftHour;
-                  return (
-                    <button
-                      aria-pressed={isSelected}
-                      key={h}
-                      type="button"
-                      className={cn(
-                        "flex h-11 w-full snap-center items-center justify-center font-medium text-base tabular-nums transition-all",
-                        isSelected
-                          ? "scale-105 font-bold text-orange-600 dark:text-orange-400"
-                          : "text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-300",
-                      )}
-                      onClick={() => {
-                        setDraftHour(h);
-                        hourListRef.current?.scrollTo?.({
-                          behavior: "smooth",
-                          top: idx * ITEM_HEIGHT,
-                        });
-                      }}
-                    >
-                      {pad2(h)}
-                    </button>
-                  );
-                })}
+              <div className="relative h-[220px] w-full">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-1 top-1/2 h-11 -translate-y-1/2 rounded-xl bg-neutral-200/70 dark:bg-neutral-700/60"
+                />
+                <div
+                  aria-label={t.timePicker.hour}
+                  className="no-scrollbar relative flex h-full w-full snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_22%,black_78%,transparent)]"
+                  ref={hourListRef}
+                  onScroll={(e) => {
+                    const idx = Math.round(e.currentTarget.scrollTop / ITEM_HEIGHT);
+                    const clamped = Math.max(0, Math.min(HOURS.length - 1, idx));
+                    if (HOURS[clamped] !== draftHour) {
+                      setDraftHour(HOURS[clamped]);
+                    }
+                  }}
+                >
+                  <div aria-hidden="true" className="h-[88px] shrink-0" />
+                  {HOURS.map((h, idx) => {
+                    const isSelected = h === draftHour;
+                    return (
+                      <button
+                        aria-pressed={isSelected}
+                        key={h}
+                        type="button"
+                        className={cn(
+                          "flex h-11 w-full shrink-0 snap-center items-center justify-center font-medium text-base tabular-nums transition-all",
+                          isSelected
+                            ? "scale-105 font-bold text-orange-600 dark:text-orange-400"
+                            : "text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-300",
+                        )}
+                        onClick={() => {
+                          setDraftHour(h);
+                          hourListRef.current?.scrollTo?.({
+                            behavior: "smooth",
+                            top: idx * ITEM_HEIGHT,
+                          });
+                        }}
+                      >
+                        {pad2(h)}
+                      </button>
+                    );
+                  })}
+                  <div aria-hidden="true" className="h-[88px] shrink-0" />
+                </div>
               </div>
             </div>
 
@@ -202,43 +205,51 @@ export function TimePicker({
               <span className="mb-1.5 font-medium text-[11px] text-neutral-500 dark:text-neutral-400">
                 {t.timePicker.minute}
               </span>
-              <div
-                aria-label={t.timePicker.minute}
-                className="no-scrollbar relative h-[220px] w-full snap-y snap-mandatory overflow-y-auto py-[88px]"
-                ref={minuteListRef}
-                onScroll={(e) => {
-                  const idx = Math.round(e.currentTarget.scrollTop / ITEM_HEIGHT);
-                  const clamped = Math.max(0, Math.min(MINUTES.length - 1, idx));
-                  if (MINUTES[clamped] !== draftMinute) {
-                    setDraftMinute(MINUTES[clamped]);
-                  }
-                }}
-              >
-                {MINUTES.map((m, idx) => {
-                  const isSelected = m === draftMinute;
-                  return (
-                    <button
-                      aria-pressed={isSelected}
-                      key={m}
-                      type="button"
-                      className={cn(
-                        "flex h-11 w-full snap-center items-center justify-center font-medium text-base tabular-nums transition-all",
-                        isSelected
-                          ? "scale-105 font-bold text-orange-600 dark:text-orange-400"
-                          : "text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-300",
-                      )}
-                      onClick={() => {
-                        setDraftMinute(m);
-                        minuteListRef.current?.scrollTo?.({
-                          behavior: "smooth",
-                          top: idx * ITEM_HEIGHT,
-                        });
-                      }}
-                    >
-                      {pad2(m)}
-                    </button>
-                  );
-                })}
+              <div className="relative h-[220px] w-full">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-1 top-1/2 h-11 -translate-y-1/2 rounded-xl bg-neutral-200/70 dark:bg-neutral-700/60"
+                />
+                <div
+                  aria-label={t.timePicker.minute}
+                  className="no-scrollbar relative flex h-full w-full snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_22%,black_78%,transparent)]"
+                  ref={minuteListRef}
+                  onScroll={(e) => {
+                    const idx = Math.round(e.currentTarget.scrollTop / ITEM_HEIGHT);
+                    const clamped = Math.max(0, Math.min(MINUTES.length - 1, idx));
+                    if (MINUTES[clamped] !== draftMinute) {
+                      setDraftMinute(MINUTES[clamped]);
+                    }
+                  }}
+                >
+                  <div aria-hidden="true" className="h-[88px] shrink-0" />
+                  {MINUTES.map((m, idx) => {
+                    const isSelected = m === draftMinute;
+                    return (
+                      <button
+                        aria-pressed={isSelected}
+                        key={m}
+                        type="button"
+                        className={cn(
+                          "flex h-11 w-full shrink-0 snap-center items-center justify-center font-medium text-base tabular-nums transition-all",
+                          isSelected
+                            ? "scale-105 font-bold text-orange-600 dark:text-orange-400"
+                            : "text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-300",
+                        )}
+                        onClick={() => {
+                          setDraftMinute(m);
+                          minuteListRef.current?.scrollTo?.({
+                            behavior: "smooth",
+                            top: idx * ITEM_HEIGHT,
+                          });
+                        }}
+                      >
+                        {pad2(m)}
+                      </button>
+                    );
+                  })}
+                  <div aria-hidden="true" className="h-[88px] shrink-0" />
+                </div>
               </div>
             </div>
           </div>

@@ -3,6 +3,7 @@ import { z } from "zod";
 export const RewardSchema = z.object({
   id: z.string().min(1),
   title: z.string().trim().min(1, "Title cannot be empty"),
+  icon: z.string().optional(),
   cost: z.number().int().min(5),
   redeemedCount: z.number().int().min(0).default(0),
   createdAt: z.number(),

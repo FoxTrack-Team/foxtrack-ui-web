@@ -1,3 +1,9 @@
+import { subDays } from "date-fns";
+
+import { isHabitScheduledForDate } from "@/features/habits/utils/time-utils";
+
+import { toHtmlDateValue } from "@/lib/date-utils";
+
 import { db } from "@/db/database";
 
 import type { CoinLog, Reward } from "../types";
@@ -12,6 +18,7 @@ export const DAILY_ALL_DONE_BONUS = 20;
 const SETTING_KEYS = {
   coins: "gamification_coins",
   freezes: "gamification_freezes",
+  lastCheckedDate: "gamification_last_checked_date",
   strictMode: "gamification_strict_mode",
 } as const;
 
@@ -108,7 +115,111 @@ export async function awardHabitCompletion(
     coins: Math.max(0, profile.coins + delta),
   });
   await appendCoinLog(delta, "habit", dateKey, habitId);
+  await syncDailyAllDoneBonus(dateKey);
   return delta;
+}
+
+/** Awards or reverts the +20 All-Done Daily Bonus when all scheduled habits for dateKey are completed. */
+export async function syncDailyAllDoneBonus(dateKey: string): Promise<number> {
+  const [habits, logs, existingBonusLogs] = await Promise.all([
+    db.habits.toArray(),
+    db.habitLogs.where("dateKey").equals(dateKey).toArray(),
+    db.coinLogs.where("dateKey").equals(dateKey).toArray(),
+  ]);
+
+  const targetDate = new Date(`${dateKey}T12:00:00`);
+  const scheduledHabits = habits.filter(
+    (h) => !h.archived && isHabitScheduledForDate(h, targetDate),
+  );
+  if (scheduledHabits.length === 0) return 0;
+
+  const completedIds = new Set(logs.filter((l) => l.completed).map((l) => l.habitId));
+  const allCompleted = scheduledHabits.every((h) => completedIds.has(h.id));
+  const bonusNet = existingBonusLogs
+    .filter((l) => l.reason === "daily_bonus")
+    .reduce((sum, l) => sum + l.amount, 0);
+
+  if (allCompleted && bonusNet <= 0) {
+    const profile = await getGamificationProfile();
+    await saveProfile({ ...profile, coins: profile.coins + DAILY_ALL_DONE_BONUS });
+    await appendCoinLog(DAILY_ALL_DONE_BONUS, "daily_bonus", dateKey);
+    return DAILY_ALL_DONE_BONUS;
+  }
+
+  if (!allCompleted && bonusNet > 0) {
+    const profile = await getGamificationProfile();
+    await saveProfile({ ...profile, coins: Math.max(0, profile.coins - DAILY_ALL_DONE_BONUS) });
+    await appendCoinLog(-DAILY_ALL_DONE_BONUS, "daily_bonus", dateKey);
+    return -DAILY_ALL_DONE_BONUS;
+  }
+
+  return 0;
+}
+
+export interface DailyPenaltyCheckResult {
+  missedCount: number;
+  penaltyCoins: number;
+  usedFreeze: boolean;
+}
+
+/**
+ * Checks yesterday's scheduled habits once per day.
+ * Consumes a Streak Freeze if available; otherwise deducts 5 coins per missed habit when Strict Mode is enabled.
+ */
+export async function processYesterdayMissedHabits(
+  now: Date = new Date(),
+): Promise<DailyPenaltyCheckResult | null> {
+  const todayKey = toHtmlDateValue(now.getTime());
+  const lastRow = await db.settings.get(SETTING_KEYS.lastCheckedDate);
+  if (lastRow?.value === todayKey) {
+    return null;
+  }
+
+  // Always mark today as checked so we never double-charge on reload
+  await db.settings.put({ key: SETTING_KEYS.lastCheckedDate, value: todayKey });
+
+  // First-ever run: initialize baseline without charging for days before tracking started
+  if (!lastRow?.value) {
+    return null;
+  }
+
+  const yesterday = subDays(now, 1);
+  const yesterdayKey = toHtmlDateValue(yesterday.getTime());
+
+  const [habits, logs, profile] = await Promise.all([
+    db.habits.toArray(),
+    db.habitLogs.where("dateKey").equals(yesterdayKey).toArray(),
+    getGamificationProfile(),
+  ]);
+
+  const scheduled = habits.filter((h) => !h.archived && isHabitScheduledForDate(h, yesterday));
+  if (scheduled.length === 0) {
+    return null;
+  }
+
+  const completedIds = new Set(logs.filter((l) => l.completed).map((l) => l.habitId));
+  const missedCount = scheduled.filter((h) => !completedIds.has(h.id)).length;
+  if (missedCount === 0) {
+    return null;
+  }
+
+  if (profile.freezes > 0) {
+    await saveProfile({ ...profile, freezes: profile.freezes - 1 });
+    await appendCoinLog(0, "freeze", yesterdayKey);
+    return { missedCount, penaltyCoins: 0, usedFreeze: true };
+  }
+
+  if (profile.strictMode) {
+    const rawPenalty = missedCount * PENALTY_PER_MISSED_HABIT;
+    const actualPenalty = Math.min(profile.coins, rawPenalty);
+    if (actualPenalty > 0) {
+      await saveProfile({ ...profile, coins: profile.coins - actualPenalty });
+      await appendCoinLog(-actualPenalty, "penalty", yesterdayKey);
+    }
+    return { missedCount, penaltyCoins: actualPenalty, usedFreeze: false };
+  }
+
+  return null;
 }
 
 export async function buyStreakFreeze(): Promise<{ ok: boolean; profile: GamificationProfile }> {
@@ -131,11 +242,12 @@ export async function setStrictMode(enabled: boolean): Promise<void> {
   await saveProfile({ ...profile, strictMode: enabled });
 }
 
-export async function createReward(title: string, cost: number): Promise<Reward> {
+export async function createReward(title: string, cost: number, icon = "gift"): Promise<Reward> {
   const now = Date.now();
   const reward: Reward = {
     cost: Math.max(5, Math.round(cost)),
     createdAt: now,
+    icon,
     id: generateId("reward"),
     redeemedCount: 0,
     title: title.trim(),
@@ -143,6 +255,20 @@ export async function createReward(title: string, cost: number): Promise<Reward>
   };
   await db.rewards.add(reward);
   return reward;
+}
+
+export async function updateReward(
+  rewardId: string,
+  title: string,
+  cost: number,
+  icon = "gift",
+): Promise<void> {
+  await db.rewards.update(rewardId, {
+    cost: Math.max(5, Math.round(cost)),
+    icon,
+    title: title.trim(),
+    updatedAt: Date.now(),
+  });
 }
 
 export async function redeemReward(

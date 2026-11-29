@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { isToday } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
 
 import { isHabitScheduledForDate, sortHabitsBySchedule } from "@/features/habits/utils/time-utils";
+import { processYesterdayMissedHabits } from "@/features/rewards/services/gamification";
 
 import { isTaskOverdue, toDayInterval, toHtmlDateValue } from "@/lib/date-utils";
 
@@ -21,6 +22,10 @@ import { RewardsSummaryCard } from "./_components/rewards-summary-card";
 
 export default function DashboardPage() {
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    void processYesterdayMissedHabits();
+  }, []);
 
   const tasksInDb = useLiveQuery(() => db.tasks.toArray(), []);
   const habitsInDb = useLiveQuery(() => db.habits.toArray(), []);
