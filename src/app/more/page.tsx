@@ -28,6 +28,7 @@ export default function MorePage() {
   const coinsCount = Number(coinsSetting?.value ?? 0) || 0;
   const focusCount =
     useLiveQuery(() => db.focusSessions.where("mode").equals("focus").count(), []) ?? 0;
+  const totalLists = useLiveQuery(() => db.taskLists.count(), []) ?? 0;
 
   const ForwardChevron = isRtl ? IconChevronLeft : IconChevronRight;
 
@@ -63,14 +64,14 @@ export default function MorePage() {
       title: t.categories.title,
     },
     {
-      badge: t.more.upcomingSoon,
-      description: t.more.upcomingProjectsDesc,
+      badge: `${totalLists}`,
+      description: t.lists.emptyDesc,
       href: "/more/projects",
       icon: IconFolder,
       iconContainerClass:
         "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 ring-1 ring-amber-500/15",
       id: "projects",
-      title: t.more.upcomingProjectsTitle,
+      title: t.lists.title,
     },
     {
       badge: t.more.upcomingSoon,
@@ -97,10 +98,7 @@ export default function MorePage() {
       <div className="divide-y divide-neutral-100 overflow-hidden rounded-2xl bg-white shadow-2xs dark:divide-neutral-800/60 dark:bg-neutral-900/80">
         {sections.map((section) => {
           const IconComp = section.icon;
-          const isUpcoming =
-            section.href !== "/more/categories" &&
-            section.href !== "/more/rewards" &&
-            section.href !== "/more/focus";
+          const isUpcoming = section.href === "/more/analytics";
           return (
             <Link
               className="group flex min-h-[56px] w-full items-center justify-between gap-2 px-3.5 py-3 text-start transition-colors hover:bg-neutral-50/80 active:bg-neutral-100/80 dark:hover:bg-neutral-800/30 dark:active:bg-neutral-800/60"

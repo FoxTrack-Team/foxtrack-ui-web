@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { IconRepeat } from "@tabler/icons-react";
+import { IconFlame, IconRepeat } from "@tabler/icons-react";
 
 import { HabitItem } from "@/app/habits/_components/habit-item";
 
@@ -45,11 +45,11 @@ export function DayHabits({
           <h2 className="font-semibold text-neutral-800 text-xs tracking-tight sm:text-sm dark:text-neutral-200">
             {t.habits.title}
           </h2>
-          <span className="rounded-full bg-neutral-100 px-2 py-0.5 font-medium text-[11px] text-neutral-500 tabular-nums dark:bg-neutral-800 dark:text-neutral-400">
+          <span className="rounded-full bg-neutral-200/75 px-2 py-0.5 font-medium text-[11px] text-neutral-600 tabular-nums dark:bg-neutral-800 dark:text-neutral-400">
             {completedCount}/{habits.length}
           </span>
           {durationSummary.totalMinutes > 0 && (
-            <span className="rounded-full bg-neutral-100 px-2 py-0.5 font-medium text-[11px] text-neutral-500 tabular-nums dark:bg-neutral-800 dark:text-neutral-400">
+            <span className="rounded-full bg-neutral-200/75 px-2 py-0.5 font-medium text-[11px] text-neutral-600 tabular-nums dark:bg-neutral-800 dark:text-neutral-400">
               {formatDuration(durationSummary.totalMinutes, language)}
             </span>
           )}
@@ -63,13 +63,13 @@ export function DayHabits({
         </Link>
       </div>
 
-      {/* Habits List or Compact Equal Empty State */}
+      {/* Habits List or Compact Apple Empty Card */}
       {habits.length === 0 ? (
-        <div className="flex items-center gap-2.5 rounded-2xl bg-white/75 px-3.5 py-3 shadow-2xs dark:bg-neutral-900/55">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-400 dark:bg-neutral-800 dark:text-neutral-500">
-            <IconRepeat size={16} stroke={1.75} />
+        <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl bg-white px-5 py-6 text-center shadow-2xs ring-1 ring-black/[0.04] dark:bg-neutral-900/80 dark:ring-white/[0.06]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-500/10 text-orange-600 ring-1 ring-orange-500/15 dark:bg-orange-500/15 dark:text-orange-400 dark:ring-orange-400/20">
+            <IconFlame size={20} stroke={1.8} />
           </div>
-          <p className="truncate text-neutral-500 text-xs dark:text-neutral-400">
+          <p className="font-medium text-neutral-500 text-xs sm:text-sm dark:text-neutral-400">
             {t.habits.emptyTodayTitle}
           </p>
         </div>

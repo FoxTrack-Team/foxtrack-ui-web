@@ -80,7 +80,7 @@ export function DayTasks({ tasks, overdueCount, isTodaySelected }: DayTasksProps
           <h2 className="font-semibold text-neutral-800 text-xs tracking-tight sm:text-sm dark:text-neutral-200">
             {t.bottomNav.tasks}
           </h2>
-          <span className="rounded-full bg-neutral-100 px-2 py-0.5 font-medium text-[11px] text-neutral-500 tabular-nums dark:bg-neutral-800 dark:text-neutral-400">
+          <span className="rounded-full bg-neutral-200/75 px-2 py-0.5 font-medium text-[11px] text-neutral-600 tabular-nums dark:bg-neutral-800 dark:text-neutral-400">
             {completedCount}/{tasks.length}
           </span>
         </div>
@@ -93,13 +93,13 @@ export function DayTasks({ tasks, overdueCount, isTodaySelected }: DayTasksProps
         </Link>
       </div>
 
-      {/* Task List or Compact Equal Empty State */}
+      {/* Task List or Compact Apple Empty Card */}
       {sortedTasks.length === 0 ? (
-        <div className="flex items-center gap-2.5 rounded-2xl bg-white/75 px-3.5 py-3 shadow-2xs dark:bg-neutral-900/55">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-400 dark:bg-neutral-800 dark:text-neutral-500">
-            <IconChecklist size={16} stroke={1.75} />
+        <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl bg-white px-5 py-6 text-center shadow-2xs ring-1 ring-black/[0.04] dark:bg-neutral-900/80 dark:ring-white/[0.06]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 ring-1 ring-sky-500/15 dark:bg-sky-500/15 dark:text-sky-400 dark:ring-sky-400/20">
+            <IconChecklist size={20} stroke={1.8} />
           </div>
-          <p className="truncate text-neutral-500 text-xs dark:text-neutral-400">
+          <p className="font-medium text-neutral-500 text-xs sm:text-sm dark:text-neutral-400">
             {t.dashboard.noTasksForDay}
           </p>
         </div>

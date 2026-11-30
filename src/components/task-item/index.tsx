@@ -70,6 +70,12 @@ export function TaskItem({ task }: TaskItemProps) {
   );
   const colorDetails = category ? getCategoryColor(category.color) : null;
 
+  const taskList = useLiveQuery(
+    () => (task.listId ? db.taskLists.get(task.listId) : undefined),
+    [task.listId],
+  );
+  const listColorDetails = taskList ? getCategoryColor(taskList.color) : null;
+
   const [todayKey] = useState(() => toHtmlDateValue(Date.now()));
   const isOverdue = isTaskOverdue(task.dueDate, task.completed);
   const isDueToday =
@@ -264,6 +270,18 @@ export function TaskItem({ task }: TaskItemProps) {
                   <span>{formatFriendlyDate(task.dueDate, language)}</span>
                   {task.dueTime && <span className="tabular-nums">· {task.dueTime}</span>}
                   {isOverdue && <span className="font-semibold">({t.tasks.overdue})</span>}
+                </span>
+              )}
+
+              {taskList && listColorDetails && (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-medium text-[11px]",
+                    listColorDetails.badgeClass,
+                  )}
+                >
+                  <CategoryIcon iconId={taskList.icon} size={11} stroke={2.2} />
+                  <span>{taskList.name}</span>
                 </span>
               )}
 

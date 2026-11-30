@@ -129,11 +129,11 @@ Allow users to create and manage independent task lists.
 
 ### Acceptance Criteria
 
-- [ ] Users can create, rename, reorder, and delete lists.
-- [ ] Tasks remain associated with the correct list.
-- [ ] Moving a task never duplicates it.
-- [ ] List deletion follows a clear, safe policy.
-- [ ] Existing Phase 1 tasks migrate into a default list without data loss.
+- [x] Users can create, rename, reorder, and delete lists.
+- [x] Tasks remain associated with the correct list.
+- [x] Moving a task never duplicates it.
+- [x] List deletion follows a clear, safe policy.
+- [x] Existing Phase 1 tasks migrate into a default list without data loss.
 
 ## 2.2 Task Details
 

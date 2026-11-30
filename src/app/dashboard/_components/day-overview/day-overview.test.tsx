@@ -63,4 +63,18 @@ describe("DayOverview", () => {
     expect(screen.getByText("2/4")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
   });
+
+  it("starts rings at 0% while loading so animation fills from empty to full", () => {
+    const { container } = render(
+      <DayOverview isLoading habitsCompleted={0} habitsTotal={0} tasks={[]} />,
+    );
+
+    const animatedCircles = container.querySelectorAll("circle[stroke-dasharray]");
+    expect(animatedCircles).toHaveLength(2);
+    for (const circle of animatedCircles) {
+      expect(circle.getAttribute("stroke-dashoffset")).toBe(
+        circle.getAttribute("stroke-dasharray"),
+      );
+    }
+  });
 });

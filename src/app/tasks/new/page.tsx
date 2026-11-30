@@ -14,20 +14,21 @@ function NewTaskContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const dueDateParam = searchParams.get("dueDate");
+  const listParam = searchParams.get("list");
   const defaultDueDate = dueDateParam ? Number(dueDateParam) : null;
   const { t } = useTranslation();
 
   async function handleCreate(values: TaskFormValues) {
     await taskRepository.create(values);
-    router.push("/tasks");
+    router.push(listParam ? `/tasks?list=${listParam}` : "/tasks");
   }
 
   return (
     <TaskForm
-      initialValues={{ dueDate: defaultDueDate }}
+      initialValues={{ dueDate: defaultDueDate, listId: listParam }}
       subtitle={t.tasks.newTaskSubtitle}
       title={t.tasks.newTask}
-      onCancel={() => router.push("/tasks")}
+      onCancel={() => router.push(listParam ? `/tasks?list=${listParam}` : "/tasks")}
       onSubmit={handleCreate}
     />
   );

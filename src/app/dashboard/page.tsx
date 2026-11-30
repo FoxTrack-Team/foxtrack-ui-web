@@ -91,6 +91,9 @@ export default function DashboardPage() {
   const isTodaySelected = isToday(selectedDate);
   const taskCompletedCount = dayTasks.filter((item) => item.completed).length;
 
+  const isOverviewLoading =
+    tasksInDb === undefined || habitsInDb === undefined || habitLogsInDb === undefined;
+
   return (
     <div className="space-y-4">
       <CompletionCelebration
@@ -107,6 +110,7 @@ export default function DashboardPage() {
         dateKey={dateKey}
         habitsCompleted={habitsCompleted}
         habitsTotal={dayHabits.length}
+        isLoading={isOverviewLoading}
         tasks={dayTasks}
       />
       <RewardsSummaryCard />

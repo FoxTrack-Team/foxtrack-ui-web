@@ -68,7 +68,11 @@ function TaskEditContent() {
         completed: task.completed,
         description: task.description,
         dueDate: task.dueDate,
+        dueTime: task.dueTime,
+        listId: task.listId,
         priority: task.priority,
+        reminderEnabled: task.reminderEnabled,
+        reminderTime: task.reminderTime,
         title: task.title,
       }}
       onCancel={() => router.push("/tasks")}

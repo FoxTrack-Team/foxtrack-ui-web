@@ -169,6 +169,27 @@ export interface Dictionary {
     title: string;
     toggleTheme: string;
   };
+  lists: {
+    addList: string;
+    allLists: string;
+    color: string;
+    createList: string;
+    deleteConfirmMove: string;
+    deleteConfirmWithTasks: string;
+    deleteList: string;
+    deleteMoveBtn: string;
+    deleteWithTasksBtn: string;
+    editList: string;
+    emptyDesc: string;
+    emptyTitle: string;
+    icon: string;
+    inbox: string;
+    listLabel: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    saveList: string;
+    title: string;
+  };
   more: {
     featuresSubtitle: string;
     featuresTitle: string;

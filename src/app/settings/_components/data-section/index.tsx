@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Category } from "@/features/categories/types";
 import { FocusSession } from "@/features/focus/types";
 import { Habit, HabitLog } from "@/features/habits/types";
+import { TaskList } from "@/features/lists/types";
 import { CoinLog, Reward } from "@/features/rewards/types";
 import { Task } from "@/features/tasks/types";
 
@@ -39,11 +40,12 @@ export function DataSection() {
 
   async function handleExport() {
     try {
-      const [habits, habitLogs, categories, settings, rewards, coinLogs, focusSessions] =
+      const [habits, habitLogs, categories, taskLists, settings, rewards, coinLogs, focusSessions] =
         await Promise.all([
           db.habits.toArray(),
           db.habitLogs.toArray(),
           db.categories.toArray(),
+          db.taskLists.toArray(),
           db.settings.toArray(),
           db.rewards.toArray(),
           db.coinLogs.toArray(),
@@ -59,6 +61,7 @@ export function DataSection() {
         habits,
         rewards,
         settings,
+        taskLists,
         tasks,
         version: process.env.NEXT_PUBLIC_APP_VERSION || "1.0.7",
       };
@@ -98,6 +101,9 @@ export function DataSection() {
         const categoriesToImport: Category[] = Array.isArray(parsed.categories)
           ? parsed.categories
           : [];
+        const taskListsToImport: TaskList[] = Array.isArray(parsed.taskLists)
+          ? parsed.taskLists
+          : [];
         const settingsToImport: AppSetting[] = Array.isArray(parsed.settings)
           ? parsed.settings
           : [];
@@ -112,6 +118,7 @@ export function DataSection() {
           habitsToImport.length === 0 &&
           habitLogsToImport.length === 0 &&
           categoriesToImport.length === 0 &&
+          taskListsToImport.length === 0 &&
           settingsToImport.length === 0 &&
           rewardsToImport.length === 0 &&
           focusSessionsToImport.length === 0
@@ -126,6 +133,9 @@ export function DataSection() {
           (item) => item && typeof item.habitId === "string" && typeof item.dateKey === "string",
         );
         const validCategories = categoriesToImport.filter(
+          (item) => item && typeof item.id === "string" && typeof item.name === "string",
+        );
+        const validTaskLists = taskListsToImport.filter(
           (item) => item && typeof item.id === "string" && typeof item.name === "string",
         );
         const validSettings = settingsToImport.filter(
@@ -145,6 +155,7 @@ export function DataSection() {
           "rw",
           [
             db.tasks,
+            db.taskLists,
             db.habits,
             db.habitLogs,
             db.categories,
@@ -156,6 +167,9 @@ export function DataSection() {
           async () => {
             for (const item of validTasks) {
               await db.tasks.put(item);
+            }
+            for (const list of validTaskLists) {
+              await db.taskLists.put(list);
             }
             for (const habit of validHabits) {
               await db.habits.put(habit);

@@ -40,9 +40,10 @@ describe("More Routes & Subpages", () => {
         "href",
         "/more/categories",
       );
-      expect(
-        screen.getByRole("link", { name: /Projects & Lists|پروژه‌ها و دسته‌ها/i }),
-      ).toHaveAttribute("href", "/more/projects");
+      expect(screen.getByRole("link", { name: /Projects|پروژه‌ها/i })).toHaveAttribute(
+        "href",
+        "/more/projects",
+      );
       expect(
         screen.getByRole("link", { name: /Analytics & Reports|آمار و گزارش‌ها/i }),
       ).toHaveAttribute("href", "/more/analytics");
@@ -79,7 +80,7 @@ describe("More Routes & Subpages", () => {
       });
       expect(backLink).toHaveAttribute("href", "/more");
       expect(
-        screen.getByRole("heading", { name: /Projects & Lists|پروژه‌ها و دسته‌ها/i }),
+        screen.getByRole("heading", { level: 1, name: /^Projects$|^پروژه‌ها$/i }),
       ).toBeInTheDocument();
     });
   });

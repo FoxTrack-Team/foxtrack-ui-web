@@ -14,6 +14,7 @@ interface DayOverviewProps {
   dateKey?: string;
   habitsCompleted?: number;
   habitsTotal?: number;
+  isLoading?: boolean;
   tasks: Task[];
 }
 
@@ -22,6 +23,7 @@ export function DayOverview({
   habitsTotal = 0,
   habitsCompleted = 0,
   dateKey = "",
+  isLoading = false,
 }: DayOverviewProps) {
   const { t } = useTranslation();
 
@@ -34,6 +36,13 @@ export function DayOverview({
 
   const prevRef = useRef<{ completed: number; dateKey: string } | null>(null);
   const [pulseKey, setPulseKey] = useState(0);
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    if (isLoading) return;
+    const rafId = requestAnimationFrame(() => setHasMounted(true));
+    return () => cancelAnimationFrame(rafId);
+  }, [isLoading]);
 
   useEffect(() => {
     const prev = prevRef.current;
@@ -45,6 +54,8 @@ export function DayOverview({
 
   const tasksPct = tasksTotal > 0 ? Math.round((tasksCompleted / tasksTotal) * 100) : 100;
   const habitsPct = habitsTotal > 0 ? Math.round((habitsCompleted / habitsTotal) * 100) : 100;
+  const displayTasksPct = isLoading || !hasMounted ? 0 : tasksPct;
+  const displayHabitsPct = isLoading || !hasMounted ? 0 : habitsPct;
 
   const rOuter = 30;
   const rInner = 19;
@@ -82,7 +93,7 @@ export function DayOverview({
               fill="transparent"
               r={rOuter}
               strokeDasharray={cOuter}
-              strokeDashoffset={cOuter - (tasksPct / 100) * cOuter}
+              strokeDashoffset={cOuter - (displayTasksPct / 100) * cOuter}
               strokeLinecap="round"
               strokeWidth="7"
             />
@@ -102,7 +113,7 @@ export function DayOverview({
               fill="transparent"
               r={rInner}
               strokeDasharray={cInner}
-              strokeDashoffset={cInner - (habitsPct / 100) * cInner}
+              strokeDashoffset={cInner - (displayHabitsPct / 100) * cInner}
               strokeLinecap="round"
               strokeWidth="7"
             />

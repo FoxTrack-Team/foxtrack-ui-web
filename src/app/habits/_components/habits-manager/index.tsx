@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { IconCircleCheck, IconFlame, IconPlus, IconRepeat } from "@tabler/icons-react";
+import { IconCircleCheck, IconFlame, IconPlus, IconRepeat, IconSearch } from "@tabler/icons-react";
 import { useLiveQuery } from "dexie-react-hooks";
 
 import { useTranslation } from "@/providers/settings-provider";
@@ -180,7 +180,7 @@ export function HabitsManager() {
         <EmptyState
           framed
           description={t.habits.emptyAllDesc}
-          icon={IconRepeat}
+          icon={IconFlame}
           title={t.habits.emptyAllTitle}
           action={
             <Button
@@ -192,6 +192,16 @@ export function HabitsManager() {
               <IconPlus size={15} stroke={2.4} />
               <span>{t.habits.addHabit}</span>
             </Button>
+          }
+        />
+      ) : filteredHabits.length === 0 ? (
+        <EmptyState
+          icon={IconSearch}
+          title={isFa ? "عادتی پیدا نشد" : "No matching habits"}
+          description={
+            isFa
+              ? "عادت دیگری با این فیلتر یا جستجو پیدا نشد."
+              : "Try a different filter or search query."
           }
         />
       ) : (

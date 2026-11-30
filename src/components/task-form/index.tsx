@@ -8,6 +8,7 @@ import { useTranslation } from "@/providers/settings-provider";
 
 import { CategoryPicker } from "@/components/category-picker";
 import { DatePicker } from "@/components/date-picker";
+import { ListPicker } from "@/components/list-picker";
 import { Modal } from "@/components/modal";
 import { TimePicker } from "@/components/time-picker";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ export interface TaskFormValues {
   description?: string;
   dueDate: number | null;
   dueTime?: string | null;
+  listId?: string | null;
   priority: TaskPriority;
   reminderEnabled?: boolean;
   reminderTime?: string | null;
@@ -51,6 +53,7 @@ export function TaskForm({
   const [taskTitle, setTaskTitle] = useState(initialValues?.title ?? "");
   const [description, setDescription] = useState(initialValues?.description ?? "");
   const [categoryId, setCategoryId] = useState<string | null>(initialValues?.categoryId ?? null);
+  const [listId, setListId] = useState<string | null>(initialValues?.listId ?? null);
   const [completed, setCompleted] = useState(initialValues?.completed ?? false);
   const [priority, setPriority] = useState<TaskPriority>(initialValues?.priority ?? "medium");
   const [dueDate, setDueDate] = useState<number | null>(initialValues?.dueDate ?? null);
@@ -81,6 +84,7 @@ export function TaskForm({
         description: description.trim() || undefined,
         dueDate,
         dueTime: dueTime.trim() || null,
+        listId,
         priority,
         reminderEnabled,
         reminderTime: reminderTime.trim() || null,
@@ -173,7 +177,8 @@ export function TaskForm({
         />
       </div>
 
-      {/* Category Picker (Replaces Tags) */}
+      {/* List & Category Pickers */}
+      <ListPicker value={listId} onChange={setListId} />
       <CategoryPicker value={categoryId} onChange={setCategoryId} />
 
       {/* Priority & Due Date Row */}
