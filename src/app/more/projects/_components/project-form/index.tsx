@@ -35,7 +35,7 @@ export function ProjectForm({
   const { t } = useTranslation();
   const [name, setName] = useState(initialList?.name ?? "");
   const [selectedColor, setSelectedColor] = useState(initialList?.color ?? "orange");
-  const [selectedIcon, setSelectedIcon] = useState(initialList?.icon ?? "bookmark");
+  const [selectedIcon, setSelectedIcon] = useState(initialList?.icon ?? "folder");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
