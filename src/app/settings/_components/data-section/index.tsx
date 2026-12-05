@@ -25,7 +25,7 @@ import { Task } from "@/features/tasks/types";
 
 import { cn } from "@/lib/utils";
 
-import { AppSetting, db } from "@/db/database";
+import { AppSetting, db, SyncOutboxItem } from "@/db/database";
 
 export function DataSection() {
   const { t } = useTranslation();
@@ -40,17 +40,27 @@ export function DataSection() {
 
   async function handleExport() {
     try {
-      const [habits, habitLogs, categories, taskLists, settings, rewards, coinLogs, focusSessions] =
-        await Promise.all([
-          db.habits.toArray(),
-          db.habitLogs.toArray(),
-          db.categories.toArray(),
-          db.taskLists.toArray(),
-          db.settings.toArray(),
-          db.rewards.toArray(),
-          db.coinLogs.toArray(),
-          db.focusSessions.toArray(),
-        ]);
+      const [
+        habits,
+        habitLogs,
+        categories,
+        taskLists,
+        settings,
+        rewards,
+        coinLogs,
+        focusSessions,
+        syncOutbox,
+      ] = await Promise.all([
+        db.habits.toArray(),
+        db.habitLogs.toArray(),
+        db.categories.toArray(),
+        db.taskLists.toArray(),
+        db.settings.toArray(),
+        db.rewards.toArray(),
+        db.coinLogs.toArray(),
+        db.focusSessions.toArray(),
+        db.syncOutbox.toArray(),
+      ]);
       const backup = {
         app: "FoxTrack",
         categories,
@@ -61,6 +71,7 @@ export function DataSection() {
         habits,
         rewards,
         settings,
+        syncOutbox,
         taskLists,
         tasks,
         version: process.env.NEXT_PUBLIC_APP_VERSION || "1.0.7",
@@ -112,6 +123,9 @@ export function DataSection() {
         const focusSessionsToImport: FocusSession[] = Array.isArray(parsed.focusSessions)
           ? parsed.focusSessions
           : [];
+        const syncOutboxToImport: SyncOutboxItem[] = Array.isArray(parsed.syncOutbox)
+          ? parsed.syncOutbox
+          : [];
 
         if (
           tasksToImport.length === 0 &&
@@ -150,6 +164,9 @@ export function DataSection() {
         const validFocusSessions = focusSessionsToImport.filter(
           (item) => item && typeof item.id === "string" && typeof item.durationMinutes === "number",
         );
+        const validSyncOutbox = syncOutboxToImport.filter(
+          (item) => item && typeof item.key === "string" && typeof item.tableName === "string",
+        );
 
         await db.transaction(
           "rw",
@@ -163,6 +180,7 @@ export function DataSection() {
             db.rewards,
             db.coinLogs,
             db.focusSessions,
+            db.syncOutbox,
           ],
           async () => {
             for (const item of validTasks) {
@@ -198,6 +216,9 @@ export function DataSection() {
             }
             for (const session of validFocusSessions) {
               await db.focusSessions.put(session);
+            }
+            for (const outboxItem of validSyncOutbox) {
+              await db.syncOutbox.put(outboxItem);
             }
           },
         );

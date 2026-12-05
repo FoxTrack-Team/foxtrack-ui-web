@@ -23,7 +23,7 @@
   "keywords": [],
   "author": "",
   "license": "MIT",
-  "packageManager": "pnpm@10.20.0",
+  "packageManager": "pnpm@12.25.1",
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
       "prettier --write",
@@ -39,6 +39,7 @@
     "@radix-ui/react-checkbox": "^1.4.1",
     "@radix-ui/react-slot": "^1.5.0",
     "@serwist/next": "^9.5.15",
+    "@supabase/supabase-js": "^2.120.0",
     "@tabler/icons-react": "^3.52.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

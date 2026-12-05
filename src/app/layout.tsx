@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Vazirmatn } from "next/font/google";
 
+import { AuthProvider } from "@/providers/auth-provider";
 import { DirectionProvider } from "@/providers/direction-provider";
+import { SyncProvider } from "@/providers/sync-provider";
 
 import { BottomNav } from "@/components/bottom-nav";
 import { Header } from "@/components/header";
@@ -77,15 +79,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen antialiased">
         <DirectionProvider>
-          <SplashScreen />
-          <main className="min-h-screen bg-[#F2F2F7] pb-[calc(10rem+env(safe-area-inset-bottom))] text-neutral-900 transition-colors sm:pb-40 dark:bg-neutral-950 dark:text-neutral-100">
-            <div className="mx-auto max-w-xl pt-[calc(env(safe-area-inset-top)+1rem)] pe-[max(1rem,env(safe-area-inset-right))] pb-6 ps-[max(1rem,env(safe-area-inset-left))] sm:px-6 sm:pt-10 sm:pb-10">
-              <Header />
-              <div className="animate-page-enter">{children}</div>
-            </div>
-          </main>
-          <BottomNav />
-          <UpdateChecker />
+          <AuthProvider>
+            <SyncProvider>
+              <SplashScreen />
+              <main className="min-h-screen bg-[#F2F2F7] pb-[calc(10rem+env(safe-area-inset-bottom))] text-neutral-900 transition-colors sm:pb-40 dark:bg-neutral-950 dark:text-neutral-100">
+                <div className="mx-auto max-w-xl pt-[calc(env(safe-area-inset-top)+1rem)] pe-[max(1rem,env(safe-area-inset-right))] pb-6 ps-[max(1rem,env(safe-area-inset-left))] sm:px-6 sm:pt-10 sm:pb-10">
+                  <Header />
+                  <div className="animate-page-enter">{children}</div>
+                </div>
+              </main>
+              <BottomNav />
+              <UpdateChecker />
+            </SyncProvider>
+          </AuthProvider>
         </DirectionProvider>
         <script
           dangerouslySetInnerHTML={{

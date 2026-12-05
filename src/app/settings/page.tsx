@@ -10,9 +10,11 @@ import {
   IconDatabase,
   IconInfoCircle,
   IconPalette,
+  IconUserCircle,
 } from "@tabler/icons-react";
 import { useLiveQuery } from "dexie-react-hooks";
 
+import { useAuth } from "@/providers/auth-provider";
 import { useSettings } from "@/providers/settings-provider";
 
 import { SubpageHeader } from "@/components/subpage-header";
@@ -23,6 +25,7 @@ import { db } from "@/db/database";
 
 export default function SettingsPage() {
   const { calendarType, isRtl, language, t, theme } = useSettings();
+  const { user } = useAuth();
 
   const tasks = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
   const totalTasks = tasks.length;
@@ -40,6 +43,16 @@ export default function SettingsPage() {
   const languageLabel = language === "fa" ? "فارسی" : "English";
 
   const sections = [
+    {
+      badge: user?.email ?? t.auth.guestBadge,
+      description: t.auth.description,
+      href: "/settings/account",
+      icon: IconUserCircle,
+      iconContainerClass:
+        "bg-sky-500/10 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 ring-1 ring-sky-500/15",
+      id: "account",
+      title: t.auth.title,
+    },
     {
       badge: `${themeLabel} · ${languageLabel}`,
       description: t.settings.appearance.description,

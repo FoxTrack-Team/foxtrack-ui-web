@@ -89,7 +89,7 @@ Phases are ordered by product value, user impact, and technical dependency, comb
 | Phase | Name                                                      | Main Outcome                                                                                                                | Priority           | Status        |
 | :---- | :-------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- | :----------------- | :------------ |
 | **1** | Core Offline Foundation, Habits & Apple HIG               | Tasks (date + time), Habits, Categories, Jalali/Gregorian Calendar, Local Notifications (`foxtrack_chime.wav`), Full Backup | Foundation         | **Completed** |
-| **2** | Task Depth & Organization _(TickTick / HabitNow)_         | Subtasks / Checklists, Projects (Lists), Tags, Global Search & Archive                                                      | **Next Milestone** | Planned       |
+| **2** | Task Depth & Organization _(TickTick / HabitNow)_         | Subtasks / Checklists, Projects (Lists), Global Search & Archive                                                            | **Next Milestone** | Planned       |
 | **3** | Focus & Pomodoro _(Focus To-Do)_                          | Integrated Pomodoro timer linked to tasks (`25/5/15m`), FoxCoins reward & daily focus stats                                 | **High**           | **Completed** |
 | **4** | Habit & Productivity Analytics _(HabitNow / Focus To-Do)_ | `/more/analytics/`: Streaks, completion rate heatmaps, focus time charts & weekly/monthly insights                          | **High**           | Planned       |
 | **5** | Smart Planning & Recurrence _(TickTick)_                  | Recurring tasks, My Day / Next 7 Days smart views, Calendar View & manual drag-and-drop ordering                            | **High**           | Planned       |
@@ -146,8 +146,7 @@ Introduce a task detail view or editing panel.
 - Priority.
 - Due date.
 - Optional due time.
-- List.
-- Tags.
+- List / Project.
 - Completion status.
 - Creation timestamp.
 - Last-updated timestamp.
@@ -184,27 +183,7 @@ Allow a task to contain smaller actionable items.
 
 One subtask level is sufficient initially. Do not introduce unlimited nesting or a general-purpose project hierarchy.
 
-## 2.4 Tags
-
-Allow users to categorize tasks across lists.
-
-### Features
-
-- Create, rename, and delete tags.
-- Assign multiple tags to a task.
-- Remove tags from tasks.
-- Optional tag colors.
-- Filter tasks by tags.
-- Show tags in task rows without visual clutter.
-
-### UX Requirements
-
-- Tag creation should be quick.
-- Tags must remain optional.
-- Colors must be accessible in both themes.
-- Explain what happens to tasks when a tag is deleted.
-
-## 2.5 Search
+## 2.4 Search
 
 Provide fast local search.
 
@@ -212,8 +191,8 @@ Provide fast local search.
 
 - Task title.
 - Task description.
-- List name.
-- Tag name.
+- Project / List name.
+- Category name.
 
 ### Features
 
@@ -227,7 +206,7 @@ Provide fast local search.
 
 Search should remain responsive with several thousand local tasks. Add indexes or optimized queries only when measurements justify them.
 
-## 2.6 Archive
+## 2.5 Archive
 
 Allow users to remove old completed tasks from normal views without permanently deleting them.
 
@@ -239,24 +218,22 @@ Allow users to remove old completed tasks from normal views without permanently 
 - Permanently delete an archived task after confirmation.
 - Optional bulk archive for completed tasks.
 
-## 2.7 Phase 2 Data Model Direction
+## 2.6 Phase 2 Data Model Direction
 
 Introduce only entities required by implemented features:
 
 - `Task`
 - `TaskList`
 - `Subtask`
-- `Tag`
-- Task-tag relationship, using a simple Dexie-appropriate structure.
 
 Do not build a generic entity framework or abstraction-heavy domain engine.
 
 ### Phase 2 Definition of Done
 
-- [ ] Lists work reliably.
-- [ ] Existing tasks migrate safely.
+- [x] Lists / Projects work reliably.
+- [x] Existing tasks migrate safely.
 - [ ] Task details and subtasks work.
-- [ ] Tags and local search work.
+- [ ] Local search works across projects and categories.
 - [ ] Archive and restore work.
 - [ ] Migrations are tested against realistic Phase 1 data.
 - [ ] UI remains simple and responsive.
@@ -549,7 +526,7 @@ This is especially important because local-first users may lose data if a device
 ## 6.1 Export
 
 - Export all user data to a JSON backup.
-- Include lists, tasks, subtasks, tags, recurrence definitions, and relevant settings.
+- Include projects, categories, tasks, subtasks, recurrence definitions, and relevant settings.
 - Include a schema version.
 - Include export timestamp.
 - Use a documented backup format.

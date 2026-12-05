@@ -50,7 +50,6 @@ export class DexieTaskRepository implements TaskRepository {
       description: validatedInput.description ? validatedInput.description.trim() : undefined,
       categoryId: validatedInput.categoryId ?? null,
       listId: validatedInput.listId ?? null,
-      tagIds: validatedInput.tagIds ?? [],
       completed: false,
       priority: validatedInput.priority,
       dueDate: validatedInput.dueDate,
@@ -90,7 +89,6 @@ export class DexieTaskRepository implements TaskRepository {
           : (existing.categoryId ?? null),
       listId:
         validatedInput.listId !== undefined ? validatedInput.listId : (existing.listId ?? null),
-      tagIds: validatedInput.tagIds !== undefined ? validatedInput.tagIds : (existing.tagIds ?? []),
       updatedAt: Date.now(),
     };
 

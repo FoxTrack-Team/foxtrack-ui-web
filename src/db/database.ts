@@ -12,6 +12,51 @@ export interface AppSetting {
   value: string;
 }
 
+export type SyncTableName =
+  | "categories"
+  | "coinLogs"
+  | "focusSessions"
+  | "habitLogs"
+  | "habits"
+  | "rewards"
+  | "settings"
+  | "taskLists"
+  | "tasks";
+
+export interface SyncOutboxItem {
+  key: string;
+  op: "delete" | "upsert";
+  recordId: string;
+  tableName: SyncTableName;
+  updatedAt: number;
+}
+
+export const SYNCED_TABLES: readonly SyncTableName[] = [
+  "categories",
+  "coinLogs",
+  "focusSessions",
+  "habitLogs",
+  "habits",
+  "rewards",
+  "settings",
+  "taskLists",
+  "tasks",
+];
+
+let applyingRemoteSync = false;
+const outboxListeners = new Set<() => void>();
+
+export function setApplyingRemoteSync(active: boolean) {
+  applyingRemoteSync = active;
+}
+
+export function subscribeToSyncOutbox(listener: () => void) {
+  outboxListeners.add(listener);
+  return () => {
+    outboxListeners.delete(listener);
+  };
+}
+
 export class FoxTrackDatabase extends Dexie {
   tasks!: EntityTable<Task, "id">;
   taskLists!: EntityTable<TaskList, "id">;
@@ -22,6 +67,7 @@ export class FoxTrackDatabase extends Dexie {
   rewards!: EntityTable<Reward, "id">;
   coinLogs!: EntityTable<CoinLog, "id">;
   focusSessions!: EntityTable<FocusSession, "id">;
+  syncOutbox!: EntityTable<SyncOutboxItem, "key">;
 
   constructor(dbName = "FoxTrackDB") {
     super(dbName);
@@ -245,6 +291,97 @@ export class FoxTrackDatabase extends Dexie {
             }
           });
       });
+
+    // Version 14: Drop unused tags table & tagIds index (replaced by categories)
+    this.version(14)
+      .stores({
+        categories: "id, name, color, icon, order, createdAt, updatedAt, isDefault",
+        coinLogs: "id, dateKey, reason, entityId, createdAt",
+        focusSessions: "id, taskId, dateKey, mode, completedAt",
+        habitLogs: "id, habitId, dateKey, [habitId+dateKey], completed, updatedAt",
+        habits: "id, categoryId, frequencyType, archived, startTime, order, createdAt, updatedAt",
+        rewards: "id, title, cost, redeemedCount, createdAt, updatedAt",
+        settings: "key",
+        tags: null,
+        taskLists: "id, order, createdAt, updatedAt",
+        tasks: "id, completed, priority, dueDate, createdAt, updatedAt, categoryId, listId",
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table("tasks")
+          .toCollection()
+          .modify((task) => {
+            if ("tagIds" in task) {
+              delete task.tagIds;
+            }
+          });
+      });
+
+    // Version 15: Add syncOutbox table for offline-first cloud sync tracking
+    this.version(15).stores({
+      categories: "id, name, color, icon, order, createdAt, updatedAt, isDefault",
+      coinLogs: "id, dateKey, reason, entityId, createdAt",
+      focusSessions: "id, taskId, dateKey, mode, completedAt",
+      habitLogs: "id, habitId, dateKey, [habitId+dateKey], completed, updatedAt",
+      habits: "id, categoryId, frequencyType, archived, startTime, order, createdAt, updatedAt",
+      rewards: "id, title, cost, redeemedCount, createdAt, updatedAt",
+      settings: "key",
+      syncOutbox: "key, tableName, updatedAt",
+      taskLists: "id, order, createdAt, updatedAt",
+      tasks: "id, completed, priority, dueDate, createdAt, updatedAt, categoryId, listId",
+    });
+
+    this.attachSyncHooks();
+  }
+
+  private enqueueOutbox(
+    tableName: SyncTableName,
+    recordId: string,
+    op: "delete" | "upsert",
+    explicitUpdatedAt?: number,
+  ) {
+    if (!recordId) return;
+    if (tableName === "settings" && recordId.startsWith("sync:")) return;
+
+    const updatedAt = explicitUpdatedAt && explicitUpdatedAt > 0 ? explicitUpdatedAt : Date.now();
+    const key = `${tableName}:${recordId}`;
+    setTimeout(() => {
+      void this.syncOutbox
+        .put({ key, op, recordId, tableName, updatedAt })
+        .then(() => {
+          outboxListeners.forEach((listener) => listener());
+        })
+        .catch(() => {
+          /* ignore if database is closed (e.g. during tests) */
+        });
+    }, 0);
+  }
+
+  private attachSyncHooks() {
+    for (const tableName of SYNCED_TABLES) {
+      const table = this.table(tableName);
+      table.hook("creating", (primKey, obj) => {
+        if (applyingRemoteSync) return;
+        const record = obj as { id?: unknown; key?: unknown; updatedAt?: unknown } | undefined;
+        const rawId = primKey ?? record?.id ?? record?.key;
+        const explicitTs = typeof record?.updatedAt === "number" ? record.updatedAt : undefined;
+        if (rawId !== undefined && rawId !== null) {
+          this.enqueueOutbox(tableName, String(rawId), "upsert", explicitTs);
+        }
+      });
+      table.hook("updating", (_mods, primKey) => {
+        if (applyingRemoteSync) return;
+        if (primKey !== undefined && primKey !== null) {
+          this.enqueueOutbox(tableName, String(primKey), "upsert");
+        }
+      });
+      table.hook("deleting", (primKey) => {
+        if (applyingRemoteSync) return;
+        if (primKey !== undefined && primKey !== null) {
+          this.enqueueOutbox(tableName, String(primKey), "delete");
+        }
+      });
+    }
   }
 }
 
