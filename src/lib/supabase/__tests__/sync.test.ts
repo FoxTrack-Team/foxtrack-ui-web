@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type RemoteSyncRecord, syncWithSupabase } from "@/lib/supabase/sync";
 
-import { db } from "@/db/database";
+import { db, setApplyingRemoteSync } from "@/db/database";
 
 function createMockSupabase(initialRemote: RemoteSyncRecord[] = []) {
   const remoteStore = [...initialRemote];
@@ -80,15 +80,20 @@ describe("syncWithSupabase", () => {
   });
 
   it("pushes guest local records on first sync and pulls remote records", async () => {
-    await db.tasks.put({
-      completed: false,
-      createdAt: 1000,
-      dueDate: null,
-      id: "task-local-1",
-      priority: "medium",
-      title: "Local guest task",
-      updatedAt: 1000,
-    });
+    setApplyingRemoteSync(true);
+    try {
+      await db.tasks.put({
+        completed: false,
+        createdAt: 1000,
+        dueDate: null,
+        id: "task-local-1",
+        priority: "medium",
+        title: "Local guest task",
+        updatedAt: 1000,
+      });
+    } finally {
+      setApplyingRemoteSync(false);
+    }
 
     const { client, remoteStore } = createMockSupabase([
       {
@@ -120,31 +125,35 @@ describe("syncWithSupabase", () => {
   });
 
   it("resolves conflicts using Last-Write-Wins and applies remote deletes", async () => {
-    await db.tasks.put({
-      completed: false,
-      createdAt: 1000,
-      dueDate: null,
-      id: "task-conflict",
-      priority: "low",
-      title: "Newer local title",
-      updatedAt: 5000,
-    });
+    setApplyingRemoteSync(true);
+    try {
+      await db.tasks.put({
+        completed: false,
+        createdAt: 1000,
+        dueDate: null,
+        id: "task-conflict",
+        priority: "low",
+        title: "Newer local title",
+        updatedAt: 5000,
+      });
+      await db.tasks.put({
+        completed: false,
+        createdAt: 1000,
+        dueDate: null,
+        id: "task-deleted-remotely",
+        priority: "medium",
+        title: "To be deleted",
+        updatedAt: 1000,
+      });
+    } finally {
+      setApplyingRemoteSync(false);
+    }
     await db.syncOutbox.put({
       key: "tasks:task-conflict",
       op: "upsert",
       recordId: "task-conflict",
       tableName: "tasks",
       updatedAt: 5000,
-    });
-
-    await db.tasks.put({
-      completed: false,
-      createdAt: 1000,
-      dueDate: null,
-      id: "task-deleted-remotely",
-      priority: "medium",
-      title: "To be deleted",
-      updatedAt: 1000,
     });
 
     const { client, remoteStore } = createMockSupabase([
