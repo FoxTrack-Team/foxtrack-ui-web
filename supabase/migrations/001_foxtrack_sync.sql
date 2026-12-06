@@ -16,6 +16,10 @@ create index if not exists idx_foxtrack_records_user_updated
 
 alter table public.foxtrack_records enable row level security;
 
+grant select, insert, update, delete
+  on table public.foxtrack_records
+  to authenticated;
+
 drop policy if exists "Users manage own foxtrack records" on public.foxtrack_records;
 
 create policy "Users manage own foxtrack records"

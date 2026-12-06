@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.os.PowerManager;
 import android.util.Base64;
 import androidx.core.app.NotificationCompat;
 import org.json.JSONObject;
@@ -17,6 +18,23 @@ public class FoxTrackNotificationReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        PowerManager.WakeLock wakeLock = powerManager != null
+            ? powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FoxTrack:ReminderWakeLock")
+            : null;
+        if (wakeLock != null) {
+            wakeLock.acquire(5000L);
+        }
+        try {
+            deliverNotification(context, intent);
+        } finally {
+            if (wakeLock != null && wakeLock.isHeld()) {
+                wakeLock.release();
+            }
+        }
+    }
+
+    private void deliverNotification(Context context, Intent intent) {
         int id = intent.getIntExtra("id", 1);
         String title = intent.getStringExtra("title");
         String body = intent.getStringExtra("body");
