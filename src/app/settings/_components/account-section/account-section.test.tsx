@@ -10,6 +10,7 @@ const mockSignOut = vi.fn();
 const mockSyncNow = vi.fn();
 
 let mockAuthState = {
+  authError: null as string | null,
   isConfigured: true,
   isLoading: false,
   session: null,
@@ -44,6 +45,7 @@ describe("AccountSection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuthState = {
+      authError: null,
       isConfigured: true,
       isLoading: false,
       session: null,

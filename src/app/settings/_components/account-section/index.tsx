@@ -23,12 +23,13 @@ import { cn } from "@/lib/utils";
 
 export function AccountSection() {
   const { language, t } = useTranslation();
-  const { isLoading, signInWithGoogle, signOut, user } = useAuth();
+  const { authError, isLoading, signInWithGoogle, signOut, user } = useAuth();
   const { errorMessage, lastSyncedAt, status, syncNow } = useSync();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSignOutOpen, setIsSignOutOpen] = useState(false);
+  const visibleError = errorMsg ?? authError;
 
   async function handleGoogleSignIn() {
     setErrorMsg(null);
@@ -212,9 +213,9 @@ export function AccountSection() {
           {t.auth.googleSubtitle}
         </p>
 
-        {errorMsg ? (
+        {visibleError ? (
           <p className="rounded-xl bg-rose-500/[0.08] px-3 py-2 text-rose-600 text-xs dark:bg-rose-500/[0.14] dark:text-rose-400">
-            {errorMsg}
+            {visibleError}
           </p>
         ) : null}
 

@@ -31,15 +31,26 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         );
+
+        handleOAuthIntent(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        handleOAuthIntent(intent);
+    }
+
+    private void handleOAuthIntent(Intent intent) {
         Uri data = intent != null ? intent.getData() : null;
-        if (data != null && "com.foxtrack.app".equals(data.getScheme()) && getBridge() != null) {
-            String detail = "{\"url\":" + JSONObject.quote(data.toString()) + "}";
+        if (data == null || !"com.foxtrack.app".equals(data.getScheme())) {
+            return;
+        }
+        String url = data.toString();
+        FoxTrackOAuthPlugin.setPendingCallbackUrl(url);
+        if (getBridge() != null) {
+            String detail = "{\"url\":" + JSONObject.quote(url) + "}";
             getBridge().triggerWindowJSEvent("foxtrackOAuthCallback", detail);
         }
     }
