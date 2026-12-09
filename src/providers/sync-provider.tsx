@@ -30,7 +30,7 @@ interface SyncContextValue {
 const SyncContext = createContext<SyncContextValue | null>(null);
 
 const FOREGROUND_THROTTLE_MS = 30_000;
-const OUTBOX_DEBOUNCE_MS = 2_500;
+const OUTBOX_DEBOUNCE_MS = 1_000;
 
 export function SyncProvider({ children }: { children: ReactNode }) {
   const { isConfigured, user } = useAuth();
@@ -41,6 +41,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const inFlightRef = useRef(false);
+  const rerunRequestedRef = useRef(false);
   const lastAttemptRef = useRef(0);
 
   const syncNow = useCallback(async () => {
@@ -49,24 +50,33 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       setStatus("offline");
       return;
     }
-    if (inFlightRef.current) return;
+    if (inFlightRef.current) {
+      rerunRequestedRef.current = true;
+      return;
+    }
 
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
     inFlightRef.current = true;
-    lastAttemptRef.current = Date.now();
-    setStatus("syncing");
-    setErrorMessage(null);
-
     try {
-      const result = await syncWithSupabase(supabase, userId);
-      setLastSyncedAt(result.syncedAt);
-      setStatus("synced");
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Sync failed";
-      setErrorMessage(msg);
-      setStatus("error");
+      do {
+        rerunRequestedRef.current = false;
+        lastAttemptRef.current = Date.now();
+        setStatus("syncing");
+        setErrorMessage(null);
+
+        try {
+          const result = await syncWithSupabase(supabase, userId);
+          setLastSyncedAt(result.syncedAt);
+          setStatus("synced");
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Sync failed";
+          setErrorMessage(msg);
+          setStatus("error");
+          break;
+        }
+      } while (rerunRequestedRef.current);
     } finally {
       inFlightRef.current = false;
     }

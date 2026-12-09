@@ -204,7 +204,7 @@ export async function syncWithSupabase(
 
   // 2. Push remaining local mutations to Supabase
   const recordsToPush: RemoteSyncRecord[] = [];
-  const pushedOutboxKeys: string[] = [];
+  const pushedSnapshots = new Map<string, number>();
 
   for (const item of pendingOutbox.values()) {
     if (item.op === "delete") {
@@ -216,7 +216,7 @@ export async function syncWithSupabase(
         updated_at: item.updatedAt,
         user_id: userId,
       });
-      pushedOutboxKeys.push(item.key);
+      pushedSnapshots.set(item.key, item.updatedAt);
       continue;
     }
 
@@ -224,7 +224,7 @@ export async function syncWithSupabase(
       Record<string, unknown> | undefined;
 
     if (!localRecord) {
-      pushedOutboxKeys.push(item.key);
+      pushedSnapshots.set(item.key, item.updatedAt);
       continue;
     }
 
@@ -237,7 +237,7 @@ export async function syncWithSupabase(
       updated_at: effectiveUpdatedAt,
       user_id: userId,
     });
-    pushedOutboxKeys.push(item.key);
+    pushedSnapshots.set(item.key, item.updatedAt);
   }
 
   for (let i = 0; i < recordsToPush.length; i += SYNC_BATCH_SIZE) {
@@ -251,13 +251,22 @@ export async function syncWithSupabase(
     }
   }
 
-  // Clear pushed & superseded outbox items (only keys that were actually in syncOutbox)
-  const existingOutboxKeys = new Set(outboxRows.map((row) => row.key));
-  const keysToDelete = [...pushedOutboxKeys, ...supersededOutboxKeys].filter((key) =>
-    existingOutboxKeys.has(key),
-  );
-  if (keysToDelete.length > 0) {
-    await db.syncOutbox.bulkDelete(keysToDelete);
+  // Clear only outbox entries that were NOT modified again while sync was in flight
+  for (const key of supersededOutboxKeys) {
+    const original = outboxRows.find((row) => row.key === key);
+    if (original) {
+      pushedSnapshots.set(key, original.updatedAt);
+    }
+  }
+  if (pushedSnapshots.size > 0) {
+    await db.transaction("rw", db.syncOutbox, async () => {
+      for (const [key, snapshotTs] of pushedSnapshots) {
+        const current = await db.syncOutbox.get(key);
+        if (current && current.updatedAt <= snapshotTs) {
+          await db.syncOutbox.delete(key);
+        }
+      }
+    });
   }
 
   const syncedAt = Date.now();
