@@ -7,5 +7,6 @@ export interface TaskRepository {
   update(id: string, input: UpdateTaskInput): Promise<Task>;
   delete(id: string): Promise<void>;
   toggleComplete(id: string): Promise<Task>;
+  toggleSubtask(taskId: string, subtaskId: string): Promise<Task>;
   getFiltered(filter: TaskFilter): Promise<Task[]>;
 }

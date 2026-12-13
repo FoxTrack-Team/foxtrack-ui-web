@@ -13,9 +13,12 @@ import { Modal } from "@/components/modal";
 import { TimePicker } from "@/components/time-picker";
 import { Button } from "@/components/ui/button";
 
-import { TaskPriority } from "@/features/tasks/types";
+import { type Subtask, TaskPriority, type TaskRecurrence } from "@/features/tasks/types";
 
 import { cn } from "@/lib/utils";
+
+import { RecurrencePicker } from "./recurrence-picker";
+import { SubtasksEditor } from "./subtasks-editor";
 
 export interface TaskFormValues {
   categoryId?: string | null;
@@ -25,8 +28,10 @@ export interface TaskFormValues {
   dueTime?: string | null;
   listId?: string | null;
   priority: TaskPriority;
+  recurrence?: TaskRecurrence | null;
   reminderEnabled?: boolean;
   reminderTime?: string | null;
+  subtasks?: Subtask[];
   title: string;
 }
 
@@ -62,6 +67,10 @@ export function TaskForm({
     initialValues?.reminderEnabled ?? true,
   );
   const [reminderTime, setReminderTime] = useState<string>(initialValues?.reminderTime ?? "");
+  const [recurrence, setRecurrence] = useState<TaskRecurrence | null>(
+    initialValues?.recurrence ?? null,
+  );
+  const [subtasks, setSubtasks] = useState<Subtask[]>(initialValues?.subtasks ?? []);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
@@ -86,8 +95,12 @@ export function TaskForm({
         dueTime: dueTime.trim() || null,
         listId,
         priority,
+        recurrence,
         reminderEnabled,
         reminderTime: reminderTime.trim() || null,
+        subtasks: subtasks
+          .map((s) => ({ ...s, title: s.title.trim() }))
+          .filter((s) => s.title.length > 0),
         title: trimmed,
       });
     } finally {
@@ -281,6 +294,10 @@ export function TaskForm({
             )}
           </div>
         )}
+
+        {/* Recurrence & Subtasks */}
+        <RecurrencePicker value={recurrence} onChange={setRecurrence} />
+        <SubtasksEditor subtasks={subtasks} onChange={setSubtasks} />
       </div>
 
       {/* Action Buttons */}

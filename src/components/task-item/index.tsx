@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation";
 import {
   IconAlertCircle,
   IconCalendar,
+  IconChecklist,
   IconChevronLeft,
   IconChevronRight,
   IconFlag,
   IconNotes,
+  IconRepeat,
   IconTrash,
 } from "@tabler/icons-react";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -47,6 +49,7 @@ export function TaskItem({ task }: TaskItemProps) {
   const { isRtl } = useDirection();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingUndo, setConfirmingUndo] = useState(false);
+  const [subtasksExpanded, setSubtasksExpanded] = useState(false);
   const [swipeOffset, setSwipeOffset] = useState(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const isSwipingRef = useRef(false);
@@ -296,7 +299,74 @@ export function TaskItem({ task }: TaskItemProps) {
                   <span>{category.name}</span>
                 </span>
               )}
+
+              {task.recurrence && (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md bg-violet-500/10 px-1.5 py-0.5 font-medium text-[11px] text-violet-600 dark:bg-violet-500/15 dark:text-violet-400",
+                    task.completed && "opacity-50",
+                  )}
+                >
+                  <IconRepeat size={11} stroke={2.1} />
+                  <span>
+                    {task.recurrence.frequency === "daily"
+                      ? t.tasks.repeatDaily
+                      : task.recurrence.frequency === "weekly"
+                        ? t.tasks.repeatWeekly
+                        : task.recurrence.frequency === "monthly"
+                          ? t.tasks.repeatMonthly
+                          : t.tasks.repeatYearly}
+                    {task.recurrence.interval > 1 ? ` ×${task.recurrence.interval}` : ""}
+                  </span>
+                </span>
+              )}
+
+              {task.subtasks && task.subtasks.length > 0 && (
+                <button
+                  type="button"
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md bg-neutral-100 px-1.5 py-0.5 font-medium text-[11px] text-neutral-600 transition-colors hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700",
+                    task.completed && "opacity-50",
+                  )}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSubtasksExpanded((prev) => !prev);
+                  }}
+                >
+                  <IconChecklist size={11} stroke={2.1} />
+                  <span className="tabular-nums">
+                    {task.subtasks.filter((s) => s.completed).length}/{task.subtasks.length}
+                  </span>
+                </button>
+              )}
             </div>
+
+            {subtasksExpanded && task.subtasks && task.subtasks.length > 0 && (
+              <ul
+                className="mt-2.5 space-y-1.5 border-neutral-100 border-t pt-2 dark:border-neutral-800"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {task.subtasks.map((subtask) => (
+                  <li className="flex items-center gap-2" key={subtask.id}>
+                    <Checkbox
+                      checked={subtask.completed}
+                      className="h-4 w-4 rounded-full"
+                      onCheckedChange={() => void taskRepository.toggleSubtask(task.id, subtask.id)}
+                    />
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 break-words text-xs",
+                        subtask.completed
+                          ? "text-neutral-400 line-through dark:text-neutral-500"
+                          : "text-neutral-700 dark:text-neutral-300",
+                      )}
+                    >
+                      {subtask.title}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
 

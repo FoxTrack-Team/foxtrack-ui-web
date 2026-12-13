@@ -144,4 +144,32 @@ describe("DexieTaskRepository", () => {
     expect(sorted[2].id).toBe(lowNoDate.id);
     expect(sorted[3].id).toBe(completedHigh.id);
   });
+
+  it("toggles subtask completion and spawns next occurrence for recurring tasks", async () => {
+    const due = new Date(2026, 4, 10, 23, 59, 59, 999).getTime();
+    const task = await repo.create({
+      dueDate: due,
+      priority: "high",
+      recurrence: { frequency: "weekly", interval: 1 },
+      subtasks: [
+        { completed: false, id: "sub-1", title: "Pack bag" },
+        { completed: false, id: "sub-2", title: "Buy ticket" },
+      ],
+      title: "Weekly trip",
+    });
+
+    const afterSubtask = await repo.toggleSubtask(task.id, "sub-1");
+    expect(afterSubtask.subtasks?.[0].completed).toBe(true);
+    expect(afterSubtask.subtasks?.[1].completed).toBe(false);
+
+    const completed = await repo.toggleComplete(task.id);
+    expect(completed.completed).toBe(true);
+
+    const active = await repo.getFiltered("active");
+    expect(active).toHaveLength(1);
+    expect(active[0].title).toBe("Weekly trip");
+    expect(active[0].id).not.toBe(task.id);
+    expect(active[0].subtasks?.every((s) => !s.completed)).toBe(true);
+    expect(new Date(active[0].dueDate!).getDate()).toBe(17);
+  });
 });

@@ -13,6 +13,7 @@ import {
   UpdateTaskInput,
   UpdateTaskInputSchema,
 } from "../types";
+import { computeNextDueDate } from "../utils/recurrence";
 
 import { TaskRepository } from "./task-repository";
 import { sortTasks } from "./task-sorter";
@@ -56,6 +57,8 @@ export class DexieTaskRepository implements TaskRepository {
       dueTime: validatedInput.dueTime ?? null,
       reminderEnabled: validatedInput.reminderEnabled ?? true,
       reminderTime: validatedInput.reminderTime ?? null,
+      recurrence: validatedInput.recurrence ?? null,
+      subtasks: validatedInput.subtasks,
       createdAt: now,
       updatedAt: now,
     };
@@ -117,7 +120,35 @@ export class DexieTaskRepository implements TaskRepository {
 
     const updated = await this.update(id, { completed: !existing.completed });
     void awardTaskCompletion(id, updated.completed);
+
+    if (updated.completed && existing.recurrence) {
+      await this.create({
+        categoryId: existing.categoryId ?? null,
+        description: existing.description,
+        dueDate: computeNextDueDate(existing.dueDate, existing.recurrence),
+        dueTime: existing.dueTime ?? null,
+        listId: existing.listId ?? null,
+        priority: existing.priority,
+        recurrence: existing.recurrence,
+        reminderEnabled: existing.reminderEnabled,
+        reminderTime: existing.reminderTime ?? null,
+        subtasks: existing.subtasks?.map((st) => ({ ...st, completed: false })),
+        title: existing.title,
+      });
+    }
+
     return updated;
+  }
+
+  async toggleSubtask(taskId: string, subtaskId: string): Promise<Task> {
+    const existing = await this.getById(taskId);
+    if (!existing) {
+      throw new Error(`Task with id ${taskId} not found`);
+    }
+    const subtasks = (existing.subtasks ?? []).map((st) =>
+      st.id === subtaskId ? { ...st, completed: !st.completed } : st,
+    );
+    return await this.update(taskId, { subtasks });
   }
 
   async getFiltered(filter: TaskFilter): Promise<Task[]> {
