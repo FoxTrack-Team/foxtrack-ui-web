@@ -10,6 +10,7 @@ import {
 
 const SYNC_TABLE = "foxtrack_records";
 const SYNC_BATCH_SIZE = 100;
+const PULL_PAGE_SIZE = 1000;
 
 export interface RemoteSyncRecord {
   data: Record<string, unknown>;
@@ -140,7 +141,7 @@ async function applyRemoteRecords(
       const localUpdatedAt = getRecordUpdatedAt(existingLocal);
 
       if (remote.deleted_at !== null) {
-        if (!existingLocal || remote.deleted_at >= localUpdatedAt) {
+        if (existingLocal && remote.deleted_at >= localUpdatedAt) {
           await table.delete(remote.record_id);
           if (pendingOutbox.delete(key)) {
             supersededOutboxKeys.push(key);
@@ -150,7 +151,7 @@ async function applyRemoteRecords(
         continue;
       }
 
-      if (!existingLocal || remote.updated_at >= localUpdatedAt) {
+      if (!existingLocal || remote.updated_at > localUpdatedAt) {
         await table.put(remote.data);
         if (pendingOutbox.delete(key)) {
           supersededOutboxKeys.push(key);
@@ -183,20 +184,28 @@ export async function syncWithSupabase(
     }
   }
 
-  // 1. Pull remote changes since last cursor
-  const query = supabase
-    .from(SYNC_TABLE)
-    .select("user_id, table_name, record_id, data, updated_at, deleted_at")
-    .eq("user_id", userId);
+  // 1. Pull all remote records for this user (paginated, immune to client clock skew / offline order)
+  const remoteRows: RemoteSyncRecord[] = [];
+  let offset = 0;
+  while (true) {
+    const { data: pageData, error: pullError } = await supabase
+      .from(SYNC_TABLE)
+      .select("user_id, table_name, record_id, data, updated_at, deleted_at")
+      .eq("user_id", userId)
+      .range(offset, offset + PULL_PAGE_SIZE - 1);
 
-  const { data: remoteData, error: pullError } =
-    cursor > 0 ? await query.gt("updated_at", cursor) : await query;
+    if (pullError) {
+      throw new Error(pullError.message);
+    }
 
-  if (pullError) {
-    throw new Error(pullError.message);
+    const page = (pageData ?? []) as RemoteSyncRecord[];
+    remoteRows.push(...page);
+    if (page.length < PULL_PAGE_SIZE) {
+      break;
+    }
+    offset += PULL_PAGE_SIZE;
   }
 
-  const remoteRows = (remoteData ?? []) as RemoteSyncRecord[];
   const { maxRemoteUpdatedAt, pulledCount, supersededOutboxKeys } = await applyRemoteRecords(
     remoteRows,
     pendingOutbox,

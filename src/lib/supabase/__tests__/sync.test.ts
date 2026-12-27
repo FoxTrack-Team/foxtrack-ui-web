@@ -26,6 +26,8 @@ function createMockSupabase(initialRemote: RemoteSyncRecord[] = []) {
 
   function makeQuery() {
     let minUpdatedAt = 0;
+    let rangeFrom = 0;
+    let rangeTo = Number.POSITIVE_INFINITY;
     let userIdFilter = "";
 
     const builder = {
@@ -37,15 +39,22 @@ function createMockSupabase(initialRemote: RemoteSyncRecord[] = []) {
         minUpdatedAt = val;
         return builder;
       },
+      range(from: number, to: number) {
+        rangeFrom = from;
+        rangeTo = to;
+        return builder;
+      },
       select() {
         return builder;
       },
       then(resolve: (res: { data: RemoteSyncRecord[]; error: null }) => void) {
-        const filtered = remoteStore.filter(
-          (r) =>
-            (!userIdFilter || r.user_id === userIdFilter) &&
-            (minUpdatedAt === 0 || r.updated_at > minUpdatedAt),
-        );
+        const filtered = remoteStore
+          .filter(
+            (r) =>
+              (!userIdFilter || r.user_id === userIdFilter) &&
+              (minUpdatedAt === 0 || r.updated_at > minUpdatedAt),
+          )
+          .slice(rangeFrom, rangeTo + 1);
         resolve({ data: filtered, error: null });
       },
     };
@@ -194,5 +203,41 @@ describe("syncWithSupabase", () => {
     const remoteConflict = remoteStore.find((r) => r.record_id === "task-conflict");
     expect((remoteConflict?.data as { title?: string }).title).toBe("Newer local title");
     expect(await db.syncOutbox.count()).toBe(0);
+  });
+
+  it("pulls habits created offline or with older client timestamps even when cursor is ahead", async () => {
+    window.localStorage.setItem("foxtrack.sync.user-1.lastSyncedAt", "9000");
+    window.localStorage.setItem("foxtrack.sync.user-1.cursor", "9000");
+
+    const { client } = createMockSupabase([
+      {
+        data: {
+          archived: false,
+          categoryId: null,
+          createdAt: 5000,
+          endTime: null,
+          frequencyType: "daily",
+          id: "habit-offline-1",
+          order: 0,
+          reminderEnabled: true,
+          reminderTime: null,
+          startTime: "08:00",
+          targetDays: [0, 1, 2, 3, 4, 5, 6],
+          title: "Morning Walk",
+          updatedAt: 5000,
+        },
+        deleted_at: null,
+        record_id: "habit-offline-1",
+        table_name: "habits",
+        updated_at: 5000,
+        user_id: "user-1",
+      },
+    ]);
+
+    const result = await syncWithSupabase(client, "user-1");
+
+    expect(result.pulledCount).toBe(1);
+    const syncedHabit = await db.habits.get("habit-offline-1");
+    expect(syncedHabit?.title).toBe("Morning Walk");
   });
 });
